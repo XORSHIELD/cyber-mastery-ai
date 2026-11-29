@@ -1,0 +1,214 @@
+[
+  {
+    "topic": "networking-fundamentals",
+    "qtype": "mcq",
+    "difficulty": 1,
+    "prompt": "Which device forwards traffic between different IP networks?",
+    "options": [
+      "Switch",
+      "Router",
+      "Hub",
+      "Access point"
+    ],
+    "answer_key": {
+      "index": 1
+    },
+    "rubric": null,
+    "explanation": "Routers forward by IP address between networks; switches forward by MAC within one network."
+  },
+  {
+    "topic": "networking-fundamentals",
+    "qtype": "mcq",
+    "difficulty": 1,
+    "prompt": "A switch makes forwarding decisions using which address?",
+    "options": [
+      "IP address",
+      "MAC address",
+      "Port number",
+      "DNS name"
+    ],
+    "answer_key": {
+      "index": 1
+    },
+    "rubric": null,
+    "explanation": "Switches learn MAC-to-port mappings and forward Ethernet frames at layer 2."
+  },
+  {
+    "topic": "networking-fundamentals",
+    "qtype": "tf",
+    "difficulty": 1,
+    "prompt": "A packet header contains control information such as source and destination addresses.",
+    "options": null,
+    "answer_key": {
+      "value": true
+    },
+    "rubric": null,
+    "explanation": "Headers carry addressing and protocol metadata; the payload carries the data."
+  },
+  {
+    "topic": "networking-fundamentals",
+    "qtype": "fill",
+    "difficulty": 1,
+    "prompt": "A server network isolated between the internet and the internal LAN is called a ___.",
+    "options": null,
+    "answer_key": {
+      "answers": [
+        "DMZ",
+        "demilitarized zone"
+      ]
+    },
+    "rubric": null,
+    "explanation": "The DMZ hosts public-facing servers behind one firewall and in front of another."
+  },
+  {
+    "topic": "networking-fundamentals",
+    "qtype": "short",
+    "difficulty": 2,
+    "prompt": "Explain the client-server model and give one security implication for analysts.",
+    "options": null,
+    "answer_key": {
+      "summary": "Clients request, servers respond; analysts must inspect both directions and harden exposed servers."
+    },
+    "rubric": [
+      {
+        "label": "client requests, server responds",
+        "weight": 1,
+        "concepts": [
+          "client requests",
+          "client sends request",
+          "server responds",
+          "server replies",
+          "request response"
+        ]
+      },
+      {
+        "label": "security implication",
+        "weight": 1,
+        "concepts": [
+          "attack surface",
+          "harden",
+          "both directions",
+          "inspect requests",
+          "exposed",
+          "server compromise",
+          "malicious server"
+        ]
+      }
+    ],
+    "explanation": "Clients initiate requests and servers respond; servers face attackers while clients can be tricked by malicious servers."
+  },
+  {
+    "topic": "networking-fundamentals",
+    "qtype": "mcq",
+    "difficulty": 2,
+    "prompt": "High jitter most directly harms which traffic?",
+    "options": [
+      "Bulk file downloads",
+      "Real-time voice/video calls",
+      "Email delivery",
+      "DNS lookups"
+    ],
+    "answer_key": {
+      "index": 1
+    },
+    "rubric": null,
+    "explanation": "Jitter is latency variation; real-time media needs steady timing, unlike bulk transfers."
+  },
+  {
+    "topic": "networking-fundamentals",
+    "qtype": "scenario",
+    "difficulty": 2,
+    "prompt": "Users report 'the network is slow'. As the on-shift analyst, what do you check first and why?",
+    "options": null,
+    "answer_key": {
+      "summary": "Scope the complaint, check link/CPU health and latency/loss, then whether the issue is network or application."
+    },
+    "rubric": [
+      {
+        "label": "scope the issue",
+        "weight": 1,
+        "concepts": [
+          "who is affected",
+          "scope",
+          "one user",
+          "all users",
+          "which segment",
+          "when did it start"
+        ]
+      },
+      {
+        "label": "check health metrics",
+        "weight": 1,
+        "concepts": [
+          "latency",
+          "packet loss",
+          "bandwidth",
+          "utilization",
+          "cpu",
+          "interface errors",
+          "ping",
+          "traceroute"
+        ]
+      },
+      {
+        "label": "network vs app",
+        "weight": 1,
+        "concepts": [
+          "application",
+          "server",
+          "dns",
+          "not the network",
+          "isolate",
+          "layer"
+        ]
+      }
+    ],
+    "explanation": "Scope who/what/when, measure latency/loss/utilisation, then isolate network from server/application causes."
+  },
+  {
+    "topic": "networking-fundamentals",
+    "qtype": "tf",
+    "difficulty": 1,
+    "prompt": "Bandwidth and latency measure the same thing.",
+    "options": null,
+    "answer_key": {
+      "value": false
+    },
+    "rubric": null,
+    "explanation": "Bandwidth is capacity (bits/sec); latency is delay (ms). A high-bandwidth link can still be slow."
+  },
+  {
+    "topic": "networking-fundamentals",
+    "qtype": "mcq",
+    "difficulty": 2,
+    "prompt": "NAT on a home router primarily provides which benefit?",
+    "options": [
+      "Encryption of traffic",
+      "Sharing one public IP across private hosts",
+      "Blocking all inbound ports",
+      "Faster DNS"
+    ],
+    "answer_key": {
+      "index": 1
+    },
+    "rubric": null,
+    "explanation": "NAT translates many private addresses to one public address; it is not a security boundary by itself."
+  },
+  {
+    "topic": "networking-fundamentals",
+    "qtype": "decision",
+    "difficulty": 2,
+    "prompt": "A vendor asks you to place their appliance directly on the internet for 'easier support'. Best response?",
+    "options": [
+      "Agree — vendor support needs access",
+      "Place it in the DMZ with firewall rules and VPN-only vendor access",
+      "Put it on the user LAN for speed",
+      "Disable the firewall so it works first time"
+    ],
+    "answer_key": {
+      "index": 1
+    },
+    "rubric": null,
+    "explanation": "Third-party kit goes in a controlled zone with least-privilege, audited remote access — never raw on the internet."
+  }
+]

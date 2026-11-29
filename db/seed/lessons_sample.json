@@ -1,0 +1,35 @@
+[
+  {
+    "topic_slug": "intro-cybersecurity",
+    "title": "What cybersecurity actually protects",
+    "body_md": "Cybersecurity protects **systems, networks and data** against theft, damage and disruption. Think in three parts: the **assets** (data, accounts, infrastructure), the **adversaries** (cybercriminals, insiders, hacktivists, nation-states), and the **defences** (people, process, technology).\n\nDefence splits into **blue team** (detect and respond: SOC, forensics, hardening) and **red team** (test by attacking with permission: penetration testing). Most careers start blue: analyst roles teach you how systems fail, which is the foundation for everything else.",
+    "key_points": [
+      "Assets, adversaries, defences — the three parts of every security problem",
+      "Blue team detects/responds; red team tests with permission",
+      "Most careers start in defensive analysis roles"
+    ],
+    "level": "beginner"
+  },
+  {
+    "topic_slug": "cia-triad",
+    "title": "Confidentiality, Integrity, Availability",
+    "body_md": "**Confidentiality** keeps secrets secret (encryption, access control). **Integrity** keeps data trustworthy (hashing, signatures, change control) — a bank balance that silently changes is an integrity failure even if nobody 'stole' it. **Availability** keeps systems reachable (redundancy, backups, DDoS protection).\n\nInterviewers love asking which leg a scenario breaks: ransomware hits **availability** (and confidentiality if data is exfiltrated); defaced web pages hit **integrity**; a leaked database hits **confidentiality**.",
+    "key_points": [
+      "Confidentiality = secrecy; Integrity = trustworthiness; Availability = reachability",
+      "Map every incident to the leg it breaks",
+      "Controls usually serve one leg primarily"
+    ],
+    "level": "beginner"
+  },
+  {
+    "topic_slug": "security-principles",
+    "title": "Principles that guide every design",
+    "body_md": "**Least privilege**: grant only the access a task needs, nothing more. **Defence in depth**: layer controls so one failure isn't fatal (firewall + patching + MFA + monitoring). **Fail securely**: when something errors, deny access rather than grant it. **Separation of duties**: split sensitive actions (requester vs approver). **Security by default** and **complete mediation** (check every access, every time) round out the set.\n\nWhen reviewing any design, ask: who can access this, what happens when it fails, and what catches it if the first control breaks?",
+    "key_points": [
+      "Least privilege, defence in depth, fail securely, separation of duties",
+      "Assume each layer fails; design the next one",
+      "Deny by default on errors and unknown cases"
+    ],
+    "level": "beginner"
+  }
+]

@@ -1,0 +1,522 @@
+[
+  {
+    "ord": 0,
+    "slug": "intro-cybersecurity",
+    "title": "Introduction to Cybersecurity",
+    "category": "Foundations",
+    "level": "beginner",
+    "description": "What cybersecurity protects, who the adversaries are, and how the defensive and offensive disciplines fit together."
+  },
+  {
+    "ord": 1,
+    "slug": "cia-triad",
+    "title": "CIA Triad",
+    "category": "Foundations",
+    "level": "beginner",
+    "description": "Confidentiality, Integrity and Availability — the three goals every security control serves."
+  },
+  {
+    "ord": 2,
+    "slug": "security-principles",
+    "title": "Cybersecurity Principles",
+    "category": "Foundations",
+    "level": "beginner",
+    "description": "Least privilege, defence in depth, fail securely, separation of duties and other design principles."
+  },
+  {
+    "ord": 3,
+    "slug": "security-controls",
+    "title": "Security Controls",
+    "category": "Foundations",
+    "level": "beginner",
+    "description": "Administrative, technical and physical controls — and preventive, detective and corrective purposes."
+  },
+  {
+    "ord": 4,
+    "slug": "threats-vulns-risks",
+    "title": "Threats, Vulnerabilities and Risks",
+    "category": "Foundations",
+    "level": "beginner",
+    "description": "Threat actors, attack vectors, vulnerabilities, exploits and how risk combines likelihood with impact."
+  },
+  {
+    "ord": 5,
+    "slug": "auth-authz",
+    "title": "Authentication and Authorization",
+    "category": "Foundations",
+    "level": "beginner",
+    "description": "Proving who you are (authentication, MFA) versus what you're allowed to do (authorization)."
+  },
+  {
+    "ord": 6,
+    "slug": "encryption-crypto",
+    "title": "Encryption and Cryptography",
+    "category": "Foundations",
+    "level": "intermediate",
+    "description": "Symmetric and asymmetric encryption, hashing, digital signatures, certificates and TLS."
+  },
+  {
+    "ord": 7,
+    "slug": "networking-fundamentals",
+    "title": "Networking Fundamentals",
+    "category": "Networking",
+    "level": "beginner",
+    "description": "How devices communicate: packets, addresses, switches, routers and the client-server model."
+  },
+  {
+    "ord": 8,
+    "slug": "tcpip-model",
+    "title": "TCP/IP Model",
+    "category": "Networking",
+    "level": "beginner",
+    "description": "The four-layer TCP/IP model that runs the internet, and how data encapsulates down the stack."
+  },
+  {
+    "ord": 9,
+    "slug": "osi-model",
+    "title": "OSI Model",
+    "category": "Networking",
+    "level": "beginner",
+    "description": "The seven-layer OSI reference model analysts use to describe exactly where a problem or attack sits."
+  },
+  {
+    "ord": 10,
+    "slug": "ip-subnetting",
+    "title": "IP Addressing and Subnetting",
+    "category": "Networking",
+    "level": "intermediate",
+    "description": "IPv4 addresses, CIDR notation, subnet masks and carving networks into subnets."
+  },
+  {
+    "ord": 11,
+    "slug": "dns-dhcp-http",
+    "title": "DNS, DHCP and HTTP/HTTPS",
+    "category": "Networking",
+    "level": "beginner",
+    "description": "The three everyday protocols: names to addresses, automatic configuration, and the web itself."
+  },
+  {
+    "ord": 12,
+    "slug": "tcp-udp",
+    "title": "TCP and UDP",
+    "category": "Networking",
+    "level": "beginner",
+    "description": "Reliable connection-oriented TCP versus fast connectionless UDP — and when each wins."
+  },
+  {
+    "ord": 13,
+    "slug": "network-ports-protocols",
+    "title": "Network Ports and Protocols",
+    "category": "Networking",
+    "level": "beginner",
+    "description": "The port numbers and protocols every analyst must know cold: 22, 53, 80, 443, 3389 and friends."
+  },
+  {
+    "ord": 14,
+    "slug": "firewalls-network-security",
+    "title": "Firewalls and Network Security",
+    "category": "Networking",
+    "level": "intermediate",
+    "description": "Packet filtering, stateful inspection, zones, IDS/IPS and segmenting networks that survive attacks."
+  },
+  {
+    "ord": 15,
+    "slug": "wireshark-packets",
+    "title": "Wireshark and Packet Analysis",
+    "category": "Networking",
+    "level": "intermediate",
+    "description": "Reading packets: captures, display filters, the TCP handshake and spotting anomalies in traffic."
+  },
+  {
+    "ord": 16,
+    "slug": "linux-fundamentals",
+    "title": "Linux Fundamentals",
+    "category": "Operating Systems",
+    "level": "beginner",
+    "description": "The filesystem, essential commands and thinking in pipes — the analyst's home turf."
+  },
+  {
+    "ord": 17,
+    "slug": "linux-admin",
+    "title": "Linux Administration",
+    "category": "Operating Systems",
+    "level": "intermediate",
+    "description": "Users, services, packages, logs and keeping a Linux box healthy and auditable."
+  },
+  {
+    "ord": 18,
+    "slug": "linux-permissions",
+    "title": "Linux Permissions",
+    "category": "Operating Systems",
+    "level": "beginner",
+    "description": "Read/write/execute for user/group/other, octal notation, sudo and why 777 is a red flag."
+  },
+  {
+    "ord": 19,
+    "slug": "windows-admin",
+    "title": "Windows Administration",
+    "category": "Operating Systems",
+    "level": "beginner",
+    "description": "Managing Windows at work: accounts, services, shares, Group Policy and remote admin."
+  },
+  {
+    "ord": 20,
+    "slug": "windows-security",
+    "title": "Windows Security",
+    "category": "Operating Systems",
+    "level": "intermediate",
+    "description": "Defender, firewalls, UAC, BitLocker and hardening a Windows estate."
+  },
+  {
+    "ord": 21,
+    "slug": "windows-event-logs",
+    "title": "Windows Event Logs",
+    "category": "Operating Systems",
+    "level": "intermediate",
+    "description": "Security, System and Sysmon logs — Event IDs 4624, 4625, 4688 and reading a compromise."
+  },
+  {
+    "ord": 22,
+    "slug": "cli-operations",
+    "title": "Command-Line Operations",
+    "category": "Operating Systems",
+    "level": "beginner",
+    "description": "Files, text processing, networking and process commands analysts run daily."
+  },
+  {
+    "ord": 23,
+    "slug": "bash-powershell",
+    "title": "Bash and PowerShell",
+    "category": "Operating Systems",
+    "level": "intermediate",
+    "description": "Scripting both shells: loops, conditions, parsing output and safe automation."
+  },
+  {
+    "ord": 24,
+    "slug": "soc-intro",
+    "title": "Security Operations Centre (SOC)",
+    "category": "Security Operations",
+    "level": "beginner",
+    "description": "How a SOC runs: tiers, shifts, SLAs, escalation and the analyst's daily rhythm."
+  },
+  {
+    "ord": 25,
+    "slug": "siem-fundamentals",
+    "title": "SIEM Fundamentals",
+    "category": "Security Operations",
+    "level": "beginner",
+    "description": "Collecting, normalising and correlating logs into alerts worth a human's time."
+  },
+  {
+    "ord": 26,
+    "slug": "log-analysis",
+    "title": "Log Analysis",
+    "category": "Security Operations",
+    "level": "intermediate",
+    "description": "Reading authentication, web, firewall and endpoint logs to separate noise from signal."
+  },
+  {
+    "ord": 27,
+    "slug": "threat-detection",
+    "title": "Threat Detection",
+    "category": "Security Operations",
+    "level": "intermediate",
+    "description": "Detection rules, baselines, anomaly spotting and tuning out false positives."
+  },
+  {
+    "ord": 28,
+    "slug": "incident-response",
+    "title": "Incident Response",
+    "category": "Security Operations",
+    "level": "intermediate",
+    "description": "Preparation to lessons-learned: the lifecycle that turns chaos into procedure."
+  },
+  {
+    "ord": 29,
+    "slug": "security-monitoring",
+    "title": "Security Monitoring",
+    "category": "Security Operations",
+    "level": "beginner",
+    "description": "What to watch, how to prioritise, and metrics that prove the SOC works."
+  },
+  {
+    "ord": 30,
+    "slug": "iocs",
+    "title": "Indicators of Compromise (IoCs)",
+    "category": "Security Operations",
+    "level": "beginner",
+    "description": "Hashes, IPs, domains and patterns that say 'we were breached' — and their limits."
+  },
+  {
+    "ord": 31,
+    "slug": "threat-intel",
+    "title": "Threat Intelligence",
+    "category": "Security Operations",
+    "level": "intermediate",
+    "description": "Strategic, operational and tactical intel; feeds, attribution and acting on intel."
+  },
+  {
+    "ord": 32,
+    "slug": "malware-analysis",
+    "title": "Malware Analysis Fundamentals",
+    "category": "Security Operations",
+    "level": "advanced",
+    "description": "Static vs dynamic analysis, sandboxing, strings, and safe handling of malware."
+  },
+  {
+    "ord": 33,
+    "slug": "digital-forensics",
+    "title": "Digital Forensics",
+    "category": "Security Operations",
+    "level": "advanced",
+    "description": "Order of volatility, disk and memory forensics, timelines and chain of custody."
+  },
+  {
+    "ord": 34,
+    "slug": "ethical-hacking",
+    "title": "Ethical Hacking",
+    "category": "Offensive Security",
+    "level": "beginner",
+    "description": "Rules of engagement, scope, authorisation and the hacker mindset used lawfully."
+  },
+  {
+    "ord": 35,
+    "slug": "pentesting",
+    "title": "Penetration Testing",
+    "category": "Offensive Security",
+    "level": "intermediate",
+    "description": "Test phases, methodologies, reporting and retesting — hacking with a contract."
+  },
+  {
+    "ord": 36,
+    "slug": "recon",
+    "title": "Reconnaissance",
+    "category": "Offensive Security",
+    "level": "beginner",
+    "description": "Passive and active recon: OSINT, DNS, scanning and mapping a target you own or are hired to test."
+  },
+  {
+    "ord": 37,
+    "slug": "vuln-assessment",
+    "title": "Vulnerability Assessment",
+    "category": "Offensive Security",
+    "level": "beginner",
+    "description": "Finding, ranking (CVSS) and tracking vulnerabilities without exploiting them."
+  },
+  {
+    "ord": 38,
+    "slug": "webapp-security",
+    "title": "Web Application Security",
+    "category": "Offensive Security",
+    "level": "intermediate",
+    "description": "How web apps break: sessions, input handling, access control and logic flaws."
+  },
+  {
+    "ord": 39,
+    "slug": "owasp-top10",
+    "title": "OWASP Top 10",
+    "category": "Offensive Security",
+    "level": "intermediate",
+    "description": "The industry's top web risks: injection, broken access control, crypto failures and more."
+  },
+  {
+    "ord": 40,
+    "slug": "sqli",
+    "title": "SQL Injection",
+    "category": "Offensive Security",
+    "level": "intermediate",
+    "description": "How unsanitised input becomes database access — and parameterised queries that stop it."
+  },
+  {
+    "ord": 41,
+    "slug": "xss",
+    "title": "Cross-Site Scripting",
+    "category": "Offensive Security",
+    "level": "intermediate",
+    "description": "Reflected, stored and DOM XSS: stealing sessions through other users' browsers."
+  },
+  {
+    "ord": 42,
+    "slug": "auth-vulns",
+    "title": "Authentication Vulnerabilities",
+    "category": "Offensive Security",
+    "level": "intermediate",
+    "description": "Credential stuffing, brute force, weak sessions, MFA gaps and safe login design."
+  },
+  {
+    "ord": 43,
+    "slug": "burp-nmap",
+    "title": "Burp Suite and Nmap",
+    "category": "Offensive Security",
+    "level": "beginner",
+    "description": "The two tools in every tester's kit: intercepting web traffic and mapping networks."
+  },
+  {
+    "ord": 44,
+    "slug": "cloud-fundamentals",
+    "title": "Cloud Computing Fundamentals",
+    "category": "Cloud Security",
+    "level": "beginner",
+    "description": "Shared responsibility, IAM basics, regions, and why cloud misconfiguration dominates breaches."
+  },
+  {
+    "ord": 45,
+    "slug": "aws-security",
+    "title": "AWS Security",
+    "category": "Cloud Security",
+    "level": "intermediate",
+    "description": "GuardDuty, CloudTrail, Security Groups, least-privilege IAM and S3 done safely."
+  },
+  {
+    "ord": 46,
+    "slug": "azure-security",
+    "title": "Microsoft Azure Security",
+    "category": "Cloud Security",
+    "level": "intermediate",
+    "description": "Defender for Cloud, Entra ID, NSGs, Key Vault and Azure logging that matters."
+  },
+  {
+    "ord": 47,
+    "slug": "iam",
+    "title": "Identity and Access Management",
+    "category": "Cloud Security",
+    "level": "intermediate",
+    "description": "Users, roles, policies, federation, SSO and the keys-to-the-kingdom discipline."
+  },
+  {
+    "ord": 48,
+    "slug": "cloud-networking",
+    "title": "Cloud Networking",
+    "category": "Cloud Security",
+    "level": "intermediate",
+    "description": "VPCs/VNets, subnets, security groups, private endpoints and flow logs."
+  },
+  {
+    "ord": 49,
+    "slug": "cloud-misconfig",
+    "title": "Cloud Misconfiguration",
+    "category": "Cloud Security",
+    "level": "beginner",
+    "description": "Public buckets, open security groups, exposed keys — the breach starter pack."
+  },
+  {
+    "ord": 50,
+    "slug": "cloud-threat-detection",
+    "title": "Cloud Threat Detection",
+    "category": "Cloud Security",
+    "level": "advanced",
+    "description": "CloudTrail analysis, impossible travel in SSO logs, and runtime threat detection."
+  },
+  {
+    "ord": 51,
+    "slug": "grc",
+    "title": "Governance, Risk and Compliance",
+    "category": "Governance & Risk",
+    "level": "beginner",
+    "description": "Policies, risk registers, audits and proving security to people who sign budgets."
+  },
+  {
+    "ord": 52,
+    "slug": "nist-csf",
+    "title": "NIST Cybersecurity Framework",
+    "category": "Governance & Risk",
+    "level": "beginner",
+    "description": "Govern, Identify, Protect, Detect, Respond, Recover — the common language of programmes."
+  },
+  {
+    "ord": 53,
+    "slug": "iso27001",
+    "title": "ISO 27001",
+    "category": "Governance & Risk",
+    "level": "intermediate",
+    "description": "The ISMS standard: Annex A controls, SoA, and what certification actually audits."
+  },
+  {
+    "ord": 54,
+    "slug": "risk-assessment",
+    "title": "Risk Assessment",
+    "category": "Governance & Risk",
+    "level": "beginner",
+    "description": "Assets, threats, likelihood × impact, heat maps and treating risk four ways."
+  },
+  {
+    "ord": 55,
+    "slug": "security-policies",
+    "title": "Security Policies",
+    "category": "Governance & Risk",
+    "level": "beginner",
+    "description": "Writing policies people follow: acceptable use, passwords, remote work, data handling."
+  },
+  {
+    "ord": 56,
+    "slug": "privacy-dp",
+    "title": "Privacy and Data Protection",
+    "category": "Governance & Risk",
+    "level": "beginner",
+    "description": "GDPR essentials: lawful basis, minimisation, rights, breaches and DPOs."
+  },
+  {
+    "ord": 57,
+    "slug": "pci-hipaa",
+    "title": "PCI DSS and HIPAA Fundamentals",
+    "category": "Governance & Risk",
+    "level": "intermediate",
+    "description": "Card-data and health-data rules every analyst in those sectors must respect."
+  },
+  {
+    "ord": 58,
+    "slug": "ai-security",
+    "title": "Artificial Intelligence Security",
+    "category": "Advanced & Emerging",
+    "level": "advanced",
+    "description": "Securing AI systems and using AI securely: data leakage, model risks, governance."
+  },
+  {
+    "ord": 59,
+    "slug": "prompt-injection",
+    "title": "Prompt Injection",
+    "category": "Advanced & Emerging",
+    "level": "advanced",
+    "description": "How crafted input hijacks LLM behaviour — direct, indirect, and the defences that work."
+  },
+  {
+    "ord": 60,
+    "slug": "ai-threat-modeling",
+    "title": "AI Threat Modelling",
+    "category": "Advanced & Emerging",
+    "level": "advanced",
+    "description": "STRIDE for AI: threat modelling data pipelines, models, agents and tools."
+  },
+  {
+    "ord": 61,
+    "slug": "appsec",
+    "title": "Application Security",
+    "category": "Advanced & Emerging",
+    "level": "intermediate",
+    "description": "Secure SDLC: threat modelling, code review, SAST/DAST and secure defaults."
+  },
+  {
+    "ord": 62,
+    "slug": "devsecops",
+    "title": "DevSecOps",
+    "category": "Advanced & Emerging",
+    "level": "intermediate",
+    "description": "Shifting security left: pipelines, secrets, image scanning and policy as code."
+  },
+  {
+    "ord": 63,
+    "slug": "zero-trust",
+    "title": "Zero Trust Architecture",
+    "category": "Advanced & Emerging",
+    "level": "advanced",
+    "description": "Never trust, always verify: identity-centric design, microsegmentation, continuous auth."
+  },
+  {
+    "ord": 64,
+    "slug": "digital-identity",
+    "title": "Digital Identity and Access Management",
+    "category": "Advanced & Emerging",
+    "level": "intermediate",
+    "description": "Modern identity: MFA, passwordless, privileged access and lifecycle management."
+  }
+]
