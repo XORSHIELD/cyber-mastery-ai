@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getMe, type User } from "./api";
+import { ApiError, getMe, type User } from "./api";
 
 const KEY = "xorshield.token";
 
@@ -56,7 +56,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTokenState(saved);
         setUser(u);
       })
-      .catch(() => setToken(null))
+      .catch((e: unknown) => {
+        // Only a 401 means the token itself is bad. Anything else (sleeping
+        // backend, network blip) must NOT destroy the session — keep the
+        // token so a refresh or retry recovers instead of logging out.
+        if (e instanceof ApiError && e.status === 401) {
+          setToken(null);
+        } else {
+          setTokenState(saved);
+        }
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -80,10 +89,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const u = await getMe(saved);
       setTokenState(saved);
       setUser(u);
-    } catch {
-      setToken(null);
-      setTokenState(null);
-      setUser(null);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        setToken(null);
+        setTokenState(null);
+        setUser(null);
+      }
+      // Otherwise the backend is unreachable: leave the session untouched.
     }
   }, []);
 

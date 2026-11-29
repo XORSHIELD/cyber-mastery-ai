@@ -11,31 +11,44 @@ export class ApiError extends Error {
   }
 }
 
+const RETRY_DELAYS_MS = [2000, 5000, 10000, 20000];
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`${API_BASE}${path}`, {
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...(init?.headers ?? {}),
-      },
-    });
-  } catch {
-    throw new ApiError(0, `Backend unreachable at ${API_BASE}. Is it running?`);
+  // Free-tier hosts sleep when idle: retry idempotent reads while a cold
+  // backend wakes up, instead of failing on the first timeout.
+  const retryable = !init?.method || init.method === "GET";
+  const tries = retryable ? RETRY_DELAYS_MS.length + 1 : 1;
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < tries; attempt++) {
+    try {
+      res = await fetch(`${API_BASE}${path}`, {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          ...(init?.headers ?? {}),
+        },
+      });
+      break;
+    } catch {
+      if (attempt + 1 >= tries) {
+        throw new ApiError(0, `Backend unreachable at ${API_BASE}. Is it running?`);
+      }
+      await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
+    }
   }
-  if (!res.ok) {
-    const detail = await res
+  const response: Response = res as Response;
+  if (!response.ok) {
+    const detail = await response
       .json()
       .then((b: unknown) =>
         typeof b === "object" && b !== null && "detail" in b
           ? String((b as { detail: unknown }).detail)
-          : res.statusText,
+          : response.statusText,
       )
-      .catch(() => res.statusText);
-    throw new ApiError(res.status, detail);
+      .catch(() => response.statusText);
+    throw new ApiError(response.status, detail);
   }
-  return (await res.json()) as T;
+  return (await response.json()) as T;
 }
 
 function authHeaders(token: string): Record<string, string> {
