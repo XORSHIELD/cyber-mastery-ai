@@ -1,13 +1,14 @@
-# Backend dependencies.
+# Backend dependencies (pinned: the suite runs against exactly these).
 # Local dev here runs on the machine Python (FastAPI stack preinstalled).
 # Fresh machines: python -m venv .venv && pip install -r requirements.txt
-fastapi>=0.115
-uvicorn>=0.34
-pydantic>=2.0
-httpx>=0.27
-python-multipart>=0.0.18
-openai>=1.0            # optional: only used if you prefer the SDK over the built-in REST client
+fastapi==0.162.0
+uvicorn==0.54.0
+pydantic==2.14.1
+httpx==0.28.1
+python-multipart==0.0.32
+openai==1.109.1        # optional: only used if you prefer the SDK over the built-in REST client
 psycopg[binary]>=3.1  # required only when DATABASE_URL points at Postgres; sqlite dev needs nothing
+                      # (kept ranged: not installed in this environment, so no verified pin)
 # pytest>=8.0          # optional: the test suite is stdlib unittest, so it runs with or without pytest
 # SQLAlchemy is intentionally NOT required: the data layer is stdlib sqlite3
 # locally and psycopg in production (see app/database.py).
