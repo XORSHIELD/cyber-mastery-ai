@@ -179,6 +179,12 @@ CREATE INDEX IF NOT EXISTS idx_attempts_user ON attempts(user_id);
 CREATE INDEX IF NOT EXISTS idx_answers_attempt ON answers(attempt_id);
 CREATE INDEX IF NOT EXISTS idx_lessons_topic ON lessons(topic_id);
 CREATE INDEX IF NOT EXISTS idx_progress_user ON progress(user_id);
+CREATE TABLE IF NOT EXISTS email_verifications (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL DEFAULT ''

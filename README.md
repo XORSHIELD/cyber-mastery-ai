@@ -89,4 +89,5 @@ docs/       Architecture, database schema, deployment notes
 - [x] Phase 4 — Voice tutor, interview coach, adaptive learning (offline-first)
 - [x] Phase 5 — Practical simulations (SOC/network/Linux/cloud scenarios)
 - [x] Phase 6 — Production hardening (Postgres, JWT enforcement, shared
-  rate limiting, Docker/CI), 5+ questions per topic (362 total)
+  rate limiting, Docker/CI), 10+ questions per topic (653 total),
+  12 simulations across all 8 categories

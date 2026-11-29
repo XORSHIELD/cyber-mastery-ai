@@ -43,8 +43,8 @@ class SeedTests(unittest.TestCase):
     by_topic: dict[str, int] = {}
     for q in all_q:
       by_topic[q["topic"]] = by_topic.get(q["topic"], 0) + 1
-    thin = sorted(s for s in slugs if by_topic.get(s, 0) < 5)
-    self.assertEqual(thin, [], f"topics below 5 questions: {thin}")
+    thin = sorted(s for s in slugs if by_topic.get(s, 0) < 10)
+    self.assertEqual(thin, [], f"topics below 10 questions: {thin}")
     hard = [q for q in all_q if q["difficulty"] >= 4]
     self.assertGreaterEqual(len(hard), 10, "advanced band needs hard questions")
     self.assertTrue(any(q["difficulty"] == 5 for q in hard))

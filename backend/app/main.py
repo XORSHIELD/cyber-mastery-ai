@@ -14,7 +14,28 @@ from .seed import seed
 
 settings = get_settings()
 
-app = FastAPI(title="XORSHIELD Cyber Mastery AI", version="1.0.0")
+app = FastAPI(
+  title="XORSHIELD Cyber Mastery AI",
+  version="1.0.0",
+  description="REST API for the XORSHIELD cybersecurity learning platform: "
+              "curriculum, adaptive quizzes, exams, tutoring, interviews, "
+              "simulations, gamification, and analytics.",
+  contact={"name": "XORSHIELD", "url": "https://github.com/XORSHIELD/cyber-mastery-ai"},
+  license_info={"name": "Proprietary — all rights reserved"},
+  openapi_tags=[
+    {"name": "auth", "description": "Registration, login, profile, verification."},
+    {"name": "curriculum", "description": "Topics and lessons."},
+    {"name": "quiz", "description": "Adaptive question generation."},
+    {"name": "attempts", "description": "Answer submission and grading reports."},
+    {"name": "tutor", "description": "AI tutor chat."},
+    {"name": "interview", "description": "Role-based interview coaching."},
+    {"name": "daily", "description": "Daily and weekly challenges."},
+    {"name": "tracks", "description": "Certification preparation tracks."},
+    {"name": "progress", "description": "Dashboard analytics and reports."},
+    {"name": "voice", "description": "Transcripts and server speech."},
+    {"name": "admin", "description": "Administration (admin role required)."},
+  ],
+)
 app.add_middleware(
   CORSMiddleware,
   allow_origins=settings.CORS_ORIGINS,

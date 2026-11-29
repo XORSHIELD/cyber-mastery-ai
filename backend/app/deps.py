@@ -26,6 +26,8 @@ def get_current_user(
   user = repo.get_user_by_id(conn, int(claims["sub"]))
   if not user:
     raise _unauthorized("User no longer exists")
+  if repo.get_verification(conn, user["id"]):
+    raise _unauthorized("Verify your email to continue")
   return user
 
 

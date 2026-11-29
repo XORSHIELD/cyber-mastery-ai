@@ -178,6 +178,31 @@ def _tables(ddl: str) -> set[str]:
   return set(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", ddl))
 
 
+class OverrideStabilityTests(unittest.TestCase):
+  def test_override_survives_database_reload(self):
+    from fastapi.testclient import TestClient  # noqa: F401 (documents the stack)
+    from app import database
+    from tests.harness import AppTestCase
+    importlib.reload(database)
+    try:
+      class Probe(AppTestCase):
+        def runTest(self):
+          pass
+      Probe.setUpClass()
+      try:
+        email = f"probe-{id(self)}@test.local"
+        r = Probe.client.post("/auth/register",
+                              json={"email": email, "password": "Password123!"})
+        self.assertEqual(r.status_code, 201)
+        row = Probe.conn.execute("SELECT id FROM users WHERE email = ?",
+                                 (email,)).fetchone()
+        self.assertIsNotNone(row, "request did not reach the temp DB (stale override key?)")
+      finally:
+        Probe.tearDownClass()
+    finally:
+      importlib.reload(database)
+
+
 class SchemaTests(unittest.TestCase):
   def test_schema_sql_mirrors_operational(self):
     doc = Path(__file__).resolve().parent.parent.parent / "db" / "schema.sql"

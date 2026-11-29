@@ -28,6 +28,10 @@ variables (see `.env.example`).
   forgot-password reset is intentionally not built in — it needs a
   transactional-email provider (tokens must never be returned in API
   responses); add one before promising reset-by-email.
+- Email verification: registration sends a 6-digit code via SMTP when
+  `SMTP_HOST`/`SMTP_USER`/`SMTP_PASSWORD` are set (any provider: SendGrid,
+  Mailgun, Gmail app password); otherwise the code prints to the backend
+  console for local development.
 
 Generate a secret:
 
@@ -67,7 +71,7 @@ After pointing `DATABASE_URL` at a real Postgres for the first time:
 ```powershell
 cd backend
 $env:DATABASE_URL = "postgresql://user:password@host:5432/xorshield"
-python -m app.seed          # expect topics: 65, questions_added: 362
+python -m app.seed          # expect topics: 65, questions_added: 653
 python -m unittest discover -s tests   # ApiTests run against temp SQLite DBs
 ```
 

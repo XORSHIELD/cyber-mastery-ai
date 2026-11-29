@@ -1,10 +1,12 @@
 """Settings: prod JWT fail-fast, DATABASE_URL validation."""
 import os
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from app import config
-from app.config import get_settings
+from app.config import _load_dotenv, _parse_dotenv, get_settings
 
 
 class ConfigTests(unittest.TestCase):
@@ -47,6 +49,20 @@ class ConfigTests(unittest.TestCase):
                 "postgresql+psycopg2://u:p@h/db", "postgresql+psycopg://u:p@h/db"):
       s = self._settings({"DATABASE_URL": url})
       self.assertTrue(s.DATABASE_URL.startswith(url.split("+")[0].split(":")[0]))
+
+  def test_dotenv_parsing(self):
+    d = _parse_dotenv("# comment\nA=1\nB=\"x y\"\nC='z'\nD=a=b\nEMPTY=\nNOEQUALS\n")
+    self.assertEqual(d, {"A": "1", "B": "x y", "C": "z", "D": "a=b", "EMPTY": ""})
+
+  def test_dotenv_never_overrides_real_env(self):
+    with TemporaryDirectory() as tmp:
+      f = Path(tmp) / ".env"
+      f.write_text("DOTENV_KEPT=file\nDOTENV_NEW=1\n", encoding="utf-8")
+      with patch.dict(os.environ, {"DOTENV_KEPT": "real"}, clear=False):
+        _load_dotenv([f])
+        self.assertEqual(os.environ["DOTENV_KEPT"], "real")
+        self.assertEqual(os.environ["DOTENV_NEW"], "1")
+      self.assertNotIn("DOTENV_NEW", os.environ)
 
 
 if __name__ == "__main__":

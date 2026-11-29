@@ -26,7 +26,7 @@ export default function Nav() {
   const { user, loading, signOut } = useAuth();
 
   return (
-    <header className="border-b border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+    <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-700 dark:bg-slate-900/90">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
         <Link href="/" className="flex items-center gap-2 text-cyan-700 dark:text-cyan-400">
           <ShieldLogo size={30} />

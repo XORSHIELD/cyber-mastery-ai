@@ -55,6 +55,33 @@ def list_users(conn, limit=100) -> list[dict]:
   )
 
 
+def save_verification(conn, user_id, code_hash, expires_at) -> None:
+  conn.execute("INSERT INTO email_verifications (user_id, code_hash, expires_at, attempts)"
+               " VALUES (?, ?, ?, 0)"
+               " ON CONFLICT(user_id) DO UPDATE SET code_hash = excluded.code_hash,"
+               " expires_at = excluded.expires_at, attempts = 0",
+               (user_id, code_hash, expires_at))
+  conn.commit()
+
+
+def get_verification(conn, user_id) -> dict | None:
+  return row_to_dict(conn.execute("SELECT * FROM email_verifications WHERE user_id = ?",
+                                  (user_id,)).fetchone())
+
+
+def bump_verification_attempts(conn, user_id) -> int:
+  conn.execute("UPDATE email_verifications SET attempts = attempts + 1 WHERE user_id = ?",
+               (user_id,))
+  conn.commit()
+  row = get_verification(conn, user_id)
+  return row["attempts"] if row else 0
+
+
+def clear_verification(conn, user_id) -> None:
+  conn.execute("DELETE FROM email_verifications WHERE user_id = ?", (user_id,))
+  conn.commit()
+
+
 def delete_user(conn, user_id) -> bool:
   """Erase an account: redact its audit details, then delete (children cascade)."""
   conn.execute("UPDATE audit SET detail = '[redacted]' WHERE user_id = ?", (user_id,))
@@ -261,6 +288,14 @@ def recent_question_ids(conn, user_id, limit=60) -> list[int]:
   return [r["question_id"] for r in conn.execute(
     """SELECT a.question_id FROM answers a JOIN attempts t ON t.id = a.attempt_id
        WHERE t.user_id = ? ORDER BY a.id DESC LIMIT ?""", (user_id, limit)).fetchall()]
+
+
+def correct_question_ids(conn, user_id) -> set[int]:
+  return {r["question_id"] for r in conn.execute(
+    """SELECT DISTINCT a.question_id FROM answers a
+       JOIN attempts t ON t.id = a.attempt_id
+       WHERE t.user_id = ? AND a.correct = 1""",
+    (user_id,)).fetchall()}
 
 
 def missed_question_ids(conn, user_id, limit=40) -> list[int]:

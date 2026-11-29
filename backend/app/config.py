@@ -16,6 +16,36 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 DEV_JWT_SECRET = "dev-secret-change-me"
 
 
+def _parse_dotenv(text: str) -> dict[str, str]:
+  values: dict[str, str] = {}
+  for line in text.splitlines():
+    line = line.strip()
+    if not line or line.startswith("#") or "=" not in line:
+      continue
+    key, _, value = line.partition("=")
+    key, value = key.strip(), value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+      value = value[1:-1]
+    if key:
+      values[key] = value
+  return values
+
+
+def _load_dotenv(paths: list[Path] | None = None) -> None:
+  """Load backend/.env then root .env; real environment always wins."""
+  for path in paths if paths is not None else [BACKEND_DIR / ".env",
+                                               BACKEND_DIR.parent / ".env"]:
+    try:
+      text = path.read_text(encoding="utf-8")
+    except OSError:
+      continue
+    for key, value in _parse_dotenv(text).items():
+      os.environ.setdefault(key, value)
+
+
+_load_dotenv()
+
+
 def _get(name: str, default: str = "") -> str:
     return os.getenv(name, default).strip()
 
@@ -35,6 +65,13 @@ class Settings:
         self.OPENAI_BASE_URL: str = _get("OPENAI_BASE_URL", "https://api.openai.com/v1")
         self.STT_PROVIDER: str = _get("STT_PROVIDER", "")
         self.TTS_PROVIDER: str = _get("TTS_PROVIDER", "")
+        self.SMTP_HOST: str = _get("SMTP_HOST", "")
+        self.SMTP_PORT: int = int(_get("SMTP_PORT", "587") or 587)
+        self.SMTP_USER: str = _get("SMTP_USER", "")
+        self.SMTP_PASSWORD: str = _get("SMTP_PASSWORD", "")
+        self.SMTP_FROM: str = _get("SMTP_FROM", "XORSHIELD <noreply@xorshield.local>")
+        self.VERIFY_TTL_MINUTES: int = int(_get("VERIFY_TTL_MINUTES", "10") or 10)
+        self.VERIFY_MAX_ATTEMPTS: int = int(_get("VERIFY_MAX_ATTEMPTS", "5") or 5)
 
         self.CORS_ORIGINS: list[str] = [
             o.strip() for o in _get("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()

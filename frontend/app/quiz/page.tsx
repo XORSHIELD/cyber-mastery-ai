@@ -24,7 +24,7 @@ import {
 type Phase = "setup" | "run" | "report";
 type Source = "mixed" | "topic" | "track";
 
-const COUNTS = [5, 10, 15, 20];
+const COUNTS = [5, 10, 15, 20, 30, 50];
 const EXAM_SECONDS_PER_QUESTION = 90;
 
 function formatTime(total: number): string {
@@ -217,7 +217,8 @@ function SetupForm({
         </div>
       </div>
       <p className="text-sm text-slate-500 dark:text-slate-400">
-        Missed questions are automatically requeued for revision.
+        AI-selected from your level, weak areas, and history — mastered
+        questions only return once everything else is covered.
       </p>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button

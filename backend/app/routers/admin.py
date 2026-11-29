@@ -57,7 +57,7 @@ def list_questions(topic_slug: str | None = None, validated: int | None = None,
     if not topic:
       raise HTTPException(status_code=404, detail="Unknown topic")
     topic_ids = [topic["id"]]
-  rows = repo.query_questions(conn, topic_ids=topic_ids, limit=500,
+  rows = repo.query_questions(conn, topic_ids=topic_ids, limit=5000,
                               validated_only=validated != 0)
   if validated is not None:
     rows = [r for r in rows if r["validated"] == validated]

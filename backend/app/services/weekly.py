@@ -34,9 +34,9 @@ def build_weekly(conn, user_id: int, week: str | None = None) -> dict:
   missed = repo.missed_question_ids(conn, user_id, limit=40)
   slugs = {t["id"]: t["slug"] for t in repo.list_topics(conn)}
 
-  core_pool = repo.query_questions(conn, difficulties=[2, 3], limit=500)
+  core_pool = repo.query_questions(conn, difficulties=[2, 3], limit=5000)
   scen_pool = repo.query_questions(conn, qtypes=["scenario", "troubleshooting"],
-                                   limit=200)
+                                   limit=2000)
 
   def sample(pool, n, exclude=()):
     taken = set(exclude)

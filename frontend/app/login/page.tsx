@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import PasswordStrength from "@/components/PasswordStrength";
 import { ApiError, login, register } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -30,16 +31,21 @@ export default function LoginPage() {
     setError(null);
     setBusy(true);
     try {
-      const res =
-        mode === "login"
-          ? await login(email.trim(), password)
-          : await register(email.trim(), password, displayName.trim(), level, career);
+      if (mode === "register") {
+        await register(email.trim(), password, displayName.trim(), level, career);
+        router.replace(`/verify?email=${encodeURIComponent(email.trim())}`);
+        return;
+      }
+      const res = await login(email.trim(), password);
       await signIn(res.access_token);
       router.replace("/");
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Sign-in failed. Try again.",
-      );
+      const message = err instanceof ApiError ? err.message : "Sign-in failed. Try again.";
+      if (mode === "login" && /verify/i.test(message)) {
+        router.replace(`/verify?email=${encodeURIComponent(email.trim())}`);
+        return;
+      }
+      setError(message);
     } finally {
       setBusy(false);
     }
@@ -82,6 +88,7 @@ export default function LoginPage() {
             className={input}
           />
         </label>
+        {mode === "register" && <PasswordStrength password={password} />}
         {mode === "register" && (
           <label className="flex flex-col gap-1 text-sm font-medium">
             Display name

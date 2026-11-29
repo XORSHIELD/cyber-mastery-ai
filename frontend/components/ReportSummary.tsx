@@ -4,6 +4,28 @@ import type { ReactNode } from "react";
 import type { AttemptReport } from "@/lib/api";
 
 /** Score header + per-answer review shared by quiz, daily, and weekly. */
+function bandStyle(band: string): string {
+  if (band.startsWith("Outstanding"))
+    return "bg-teal-700 text-white dark:bg-teal-600";
+  if (band.startsWith("Very Good"))
+    return "bg-cyan-700 text-white dark:bg-cyan-600";
+  if (band.startsWith("Good"))
+    return "bg-blue-700 text-white dark:bg-blue-600";
+  if (band.startsWith("Average"))
+    return "bg-amber-500 text-white dark:bg-amber-600";
+  return "bg-red-600 text-white dark:bg-red-500";
+}
+
+function BandChip({ band }: { band: string }) {
+  return (
+    <span
+      className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-semibold ${bandStyle(band)}`}
+    >
+      {band}
+    </span>
+  );
+}
+
 export default function ReportSummary({
   report,
   actions,
@@ -14,9 +36,10 @@ export default function ReportSummary({
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
-        <h2 className="text-xl font-bold">
+        <h2 className="text-xl font-bold tabular-nums">
           Score: {report.score_pct}% · {report.band}
         </h2>
+        <BandChip band={report.band} />
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           {report.correct_count}/{report.num_questions} points · +{report.xp_earned} XP
           {report.badges_earned.length > 0 && ` · badges: ${report.badges_earned.join(", ")}`}

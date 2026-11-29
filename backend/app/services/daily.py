@@ -27,10 +27,10 @@ def build_daily(conn, user_id: int, day: str | None = None) -> dict:
   rng = random.Random(f"xorshield-daily-{day}")
   missed = repo.missed_question_ids(conn, user_id, limit=40)
 
-  quick_pool = repo.query_questions(conn, difficulties=[1, 2], limit=500)
-  tech_pool = repo.query_questions(conn, difficulties=[3, 4], limit=500)
+  quick_pool = repo.query_questions(conn, difficulties=[1, 2], limit=5000)
+  tech_pool = repo.query_questions(conn, difficulties=[3, 4], limit=5000)
   scen_pool = repo.query_questions(conn, qtypes=["scenario", "troubleshooting", "decision"],
-                                   limit=500)
+                                   limit=5000)
 
   def sample(pool, n, exclude=()):
     cands = [q for q in pool if q["id"] not in set(exclude)]

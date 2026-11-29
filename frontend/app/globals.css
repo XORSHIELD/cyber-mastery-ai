@@ -15,6 +15,16 @@ button {
   transition-timing-function: ease-out;
 }
 
+/* Subtle blueprint dot texture for hero surfaces only. */
+.bg-blueprint {
+  background-image: radial-gradient(circle, rgb(148 163 184 / 0.35) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.dark .bg-blueprint {
+  background-image: radial-gradient(circle, rgb(148 163 184 / 0.22) 1px, transparent 1px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -64,10 +64,10 @@ def generate(conn, user_id: int, topic_ids: list[int] | None = None,
   if auto:
     difficulties = adaptive_band(conn, user_id, topic_ids)
   pool = repo.query_questions(conn, topic_ids=topic_ids, difficulties=difficulties,
-                              qtypes=qtypes, limit=500)
+                              qtypes=qtypes, limit=5000)
   if auto and len(pool) < count:
     pool = repo.query_questions(conn, topic_ids=topic_ids, difficulties=None,
-                                qtypes=qtypes, limit=500)
+                                qtypes=qtypes, limit=5000)
   if not pool:
     return []
   rng = random.Random(seed)
@@ -80,9 +80,13 @@ def generate(conn, user_id: int, topic_ids: list[int] | None = None,
     picked += missed[: max(1, count // 3)]
 
   recent = set(repo.recent_question_ids(conn, user_id))
+  mastered = set(repo.correct_question_ids(conn, user_id))
   picked_ids = {q["id"] for q in picked}
-  fresh = [q for q in pool if q["id"] not in recent and q["id"] not in picked_ids]
-  rest = [q for q in pool if q["id"] not in picked_ids and q not in fresh]
+  fresh = [q for q in pool
+           if q["id"] not in recent and q["id"] not in picked_ids
+           and q["id"] not in mastered]
+  rest = [q for q in pool if q["id"] not in picked_ids and q not in fresh
+          and q["id"] not in mastered]
   rng.shuffle(fresh)
   rng.shuffle(rest)
   priority = priority_topic_ids(conn, user_id)
@@ -90,4 +94,12 @@ def generate(conn, user_id: int, topic_ids: list[int] | None = None,
     fresh.sort(key=lambda q: 0 if q["topic_id"] in priority else 1)
     rest.sort(key=lambda q: 0 if q["topic_id"] in priority else 1)
   picked += fresh + rest
+  if len(picked) < count and mastered:
+    # Pool exhausted: rotate back through mastered questions, weakest first.
+    used = {q["id"] for q in picked} | picked_ids
+    refill = [q for q in pool if q["id"] not in used]
+    rng.shuffle(refill)
+    if priority:
+      refill.sort(key=lambda q: 0 if q["topic_id"] in priority else 1)
+    picked += refill
   return picked[:count]

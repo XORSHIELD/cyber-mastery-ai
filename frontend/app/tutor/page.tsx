@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Markdown from "@/components/Markdown";
 import MicButton from "@/components/MicButton";
 import SpeakButton from "@/components/SpeakButton";
+import { speak, startListening, stopSpeaking, sttSupported, ttsSupported } from "@/lib/voice";
 import { useAuth } from "@/lib/auth";
 import {
   ApiError,
@@ -149,8 +150,23 @@ function TutorChat({ token, topicSlug }: { token: string; topicSlug: string | nu
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rate, setRate] = useState(1);
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [voiceSupported, setVoiceSupported] = useState(false);
+  const [autoState, setAutoState] = useState<"idle" | "speaking" | "listening">("idle");
   const bottomRef = useRef<HTMLDivElement>(null);
   const idRef = useRef(0);
+  const voiceStopRef = useRef<(() => void) | null>(null);
+  const spokenRef = useRef<number | null>(null);
+  const voiceModeRef = useRef(false);
+  voiceModeRef.current = voiceMode;
+
+  useEffect(() => {
+    setVoiceSupported(sttSupported() && ttsSupported());
+    return () => {
+      voiceStopRef.current?.();
+      stopSpeaking();
+    };
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -190,10 +206,85 @@ function TutorChat({ token, topicSlug }: { token: string; topicSlug: string | nu
     }
   };
 
+  const sendRef = useRef(send);
+  sendRef.current = send;
+
+  const stopVoiceLoop = () => {
+    voiceStopRef.current?.();
+    voiceStopRef.current = null;
+    stopSpeaking();
+    setAutoState("idle");
+  };
+
+  const toggleVoice = () => {
+    if (voiceMode) {
+      setVoiceMode(false);
+      stopVoiceLoop();
+    } else {
+      spokenRef.current = null;
+      setError(null);
+      setVoiceMode(true);
+    }
+  };
+
+  useEffect(() => {
+    if (!voiceMode) return;
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== "tutor" || sending) return;
+    if (spokenRef.current === last.id) return;
+    spokenRef.current = last.id;
+    setAutoState("speaking");
+    speak(last.text, rate, () => {
+      if (!voiceModeRef.current) {
+        setAutoState("idle");
+        return;
+      }
+      setAutoState("listening");
+      voiceStopRef.current = startListening(
+        (text) => {
+          setAutoState("idle");
+          void sendRef.current(text);
+        },
+        (message) => {
+          setError(message);
+          setVoiceMode(false);
+          setAutoState("idle");
+        },
+      );
+    });
+  }, [messages, voiceMode, sending, rate]);
+
   const chips = topicSlug ? TOPIC_CHIPS : GENERAL_CHIPS;
 
   return (
     <div className="flex flex-col gap-4">
+      {voiceSupported && (
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={toggleVoice}
+            aria-pressed={voiceMode}
+            className={
+              voiceMode
+                ? "rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+                : "rounded-md bg-cyan-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-800"
+            }
+          >
+            {voiceMode ? "Stop voice conversation" : "Start voice conversation"}
+          </button>
+          {voiceMode && (
+            <span className="text-sm text-slate-600 dark:text-slate-400" aria-live="polite">
+              {autoState === "speaking"
+                ? "Speaking — your turn next…"
+                : autoState === "listening"
+                  ? "Listening — speak now."
+                  : sending
+                    ? "Thinking…"
+                    : "Voice mode on — send a message to begin."}
+            </span>
+          )}
+        </div>
+      )}
       <div className="flex flex-col gap-3">
         {messages.length === 0 && (
           <p className="text-slate-600 dark:text-slate-400">

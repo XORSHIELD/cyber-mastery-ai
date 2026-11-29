@@ -2,8 +2,21 @@
 import unittest
 
 from app import repositories as repo
-from app.services import adaptive, question_engine
+from app.services import adaptive, question_engine, submission
 from tests.harness import make_test_db
+
+
+def _correct(q):
+  t, k = q["qtype"], q["answer_key"]
+  if t in ("mcq", "decision"):
+    return q["options"][k["index"]]
+  if t == "tf":
+    return "True" if k["value"] else "False"
+  if t == "fill":
+    return k["answers"][0]
+  if t == "command":
+    return k["commands"][0]
+  return " ".join(item["concepts"][0] for item in (q["rubric"] or []))
 
 
 class AdaptiveTests(unittest.TestCase):
@@ -52,6 +65,42 @@ class AdaptiveTests(unittest.TestCase):
     picked = question_engine.generate(self.conn, self.uid, topic_ids=[topic["id"]],
                                       count=6, seed=7, include_revision=False)
     self.assertEqual(len(picked), 6)
+
+
+class RotationTests(unittest.TestCase):
+  def setUp(self):
+    self.conn = make_test_db()
+    self.addCleanup(self.conn.close)
+    self.user = repo.create_user(self.conn, "rotate@test.local", "x", "Rotate")
+    self.uid = self.user["id"]
+
+  def test_no_repeat_until_exhausted(self):
+    topic = repo.get_topic_by_slug(self.conn, "tcp-udp")
+    qs = repo.query_questions(self.conn, topic_ids=[topic["id"]], limit=50)
+    rep = submission.submit(
+      self.conn, self.user, "practice", "", topic["id"],
+      [{"question_id": q["id"], "response": _correct(q)} for q in qs],
+      0, {})
+    self.assertEqual(rep["score_pct"], 100.0)
+    # Same topic exhausted: rotation refills rather than short-changing.
+    again = question_engine.generate(self.conn, self.uid, topic_ids=[topic["id"]],
+                                     count=5, seed=3, include_revision=False)
+    self.assertEqual(len(again), 5)
+    # Untouched topic: everything served is fresh.
+    other = repo.get_topic_by_slug(self.conn, "sqli")
+    fresh = question_engine.generate(self.conn, self.uid, topic_ids=[other["id"]],
+                                     count=3, seed=4, include_revision=False)
+    mastered = repo.correct_question_ids(self.conn, self.uid)
+    self.assertTrue(all(q["id"] not in mastered for q in fresh))
+
+  def test_missed_stay_eligible_for_revision(self):
+    topic = repo.get_topic_by_slug(self.conn, "tcp-udp")
+    q = repo.query_questions(self.conn, topic_ids=[topic["id"]], limit=1)[0]
+    submission.submit(self.conn, self.user, "practice", "", topic["id"],
+                      [{"question_id": q["id"], "response": "wrong on purpose"}],
+                      0, {})
+    self.assertNotIn(q["id"], repo.correct_question_ids(self.conn, self.uid))
+    self.assertIn(q["id"], repo.missed_question_ids(self.conn, self.uid))
 
 
 class TotalsTests(unittest.TestCase):

@@ -36,6 +36,8 @@ class ApiTests(AppTestCase):
     email = f"pwchange-{id(self)}@test.local"
     self.client.post("/auth/register",
                      json={"email": email, "password": "Password123!"})
+    uid = repo.get_user_by_email(self.conn, email)["id"]
+    repo.clear_verification(self.conn, uid)
     login = self.client.post("/auth/login",
                              json={"email": email, "password": "Password123!"}).json()
     h = {"Authorization": f"Bearer {login['access_token']}"}
@@ -62,6 +64,8 @@ class ApiTests(AppTestCase):
     email = f"bye-{id(self)}@test.local"
     self.client.post("/auth/register",
                      json={"email": email, "password": "Password123!"})
+    uid = repo.get_user_by_email(self.conn, email)["id"]
+    repo.clear_verification(self.conn, uid)
     login = self.client.post("/auth/login",
                              json={"email": email, "password": "Password123!"}).json()
     h = {"Authorization": f"Bearer {login['access_token']}"}

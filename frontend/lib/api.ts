@@ -178,6 +178,18 @@ export const updateProfile = (
     body: JSON.stringify(patch),
   });
 
+export const verifyEmail = (email: string, code: string) =>
+  request<{ verified: boolean; access_token: string }>("/auth/verify", {
+    method: "POST",
+    body: JSON.stringify({ email, code }),
+  });
+
+export const resendCode = (email: string) =>
+  request<{ sent: boolean; already_verified: boolean }>("/auth/resend", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+
 export const changePassword = (
   token: string,
   body: { current_password: string; new_password: string },
@@ -214,6 +226,9 @@ export interface DailyPack {
 
 export const getDaily = (token: string) =>
   request<DailyPack>("/daily", { headers: authHeaders(token) });
+
+export const getAttempts = (token: string) =>
+  request<Attempt[]>("/attempts", { headers: authHeaders(token) });
 
 export interface WeeklyPack {
   week: string;

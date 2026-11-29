@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.database import init_db
+from app.database import get_db, init_db
 from app.main import app
 from app.seed import seed_conn
 
@@ -29,7 +29,10 @@ class AppTestCase(unittest.TestCase):
   @classmethod
   def setUpClass(cls):
     cls.conn = make_test_db()
-    from app.database import get_db
+    # NOTE: get_db is bound at module import on purpose. Some suites reload
+    # app.database mid-run; rebinding here would key the override to a new
+    # function object the routers don't use, silently routing requests at
+    # the real dev database instead of this temp one.
 
     def _override():
       yield cls.conn
@@ -57,10 +60,15 @@ class AppTestCase(unittest.TestCase):
       conn.close()
 
   def auth(self, **kw) -> dict:
+    from app import repositories as _repo
     type(self)._n += 1
     email = kw.pop("email", f"user{type(self)._n}-{id(self)}@test.local")
     body = {"email": email, "password": "Password123!", "display_name": "Tester"}
     body.update(kw)
     r = self.client.post("/auth/register", json=body)
     self.assertEqual(r.status_code, 201, r.text)
+    # Simulate the email round-trip the real flow requires (covered by
+    # test_auth_verification); other tests run as verified users.
+    user = _repo.get_user_by_email(self.conn, email)
+    _repo.clear_verification(self.conn, user["id"])
     return {"Authorization": f"Bearer {r.json()['access_token']}"}

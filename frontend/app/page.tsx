@@ -32,8 +32,8 @@ function Card({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-      <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
-      <p className="mt-1 text-2xl font-bold">{value}</p>
+      <p className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -132,8 +132,13 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
+      <div className="bg-blueprint -mx-4 rounded-xl px-4 py-6">
+        {!user && (
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-cyan-700 dark:text-cyan-400">
+            Learn · Practise · Master · Defend
+          </p>
+        )}
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight">
           {user ? `Welcome back, ${user.display_name}` : "Cyber Mastery Dashboard"}
         </h1>
         <p className="mt-1 text-slate-600 dark:text-slate-400">

@@ -12,11 +12,26 @@ with no keys, and strictly better with `OPENAI_API_KEY` set.
 ## 2. Architecture
 
 ```text
-Browser (Next.js) ──REST/JSON──> FastAPI ──sqlite3/psycopg──> SQLite / Postgres
-   │                                │
-   │ Web Speech API (voice, free)   ├── Offline engine (bank, rubrics, tutor)
-   │ Recharts (analytics)           └── LLM provider (OpenAI, optional)
+                         ┌──────────────────────────────┐
+                         │  Browser (Next.js + Tailwind) │
+                         │  pages · voice · charts       │
+                         └──────────────┬───────────────┘
+                                        │ REST/JSON + JWT
+                         ┌──────────────▼───────────────┐
+                         │  FastAPI                     │
+                         │  routers → services → repos  │
+                         │  auth · rate limit · audit   │
+                         └──┬────────────────────────┬──┘
+              sqlite3/psycopg │                        │ HTTPS (optional)
+         ┌────────────────────▼──────┐   ┌─────────────▼────────────┐
+         │ SQLite (dev) / Postgres   │   │ OpenAI (tutor, grading,  │
+         │ (prod) · Supabase-ready   │   │ drafting, voice) · SMTP  │
+         └───────────────────────────┘   └──────────────────────────┘
 ```
+
+Request flow: middleware (rate limit → usage log) → dependency auth →
+router → service (domain logic) → repository (portable SQL) → database.
+Background-free design: no workers or queues; every read is request-scoped.
 
 Modularity: routers per domain; services hold grading/adaptive/tutor logic;
 `llm_provider.py` is the only file that talks to an LLM; voice transcripts are
@@ -59,7 +74,7 @@ stack; real type hierarchy; `prefers-reduced-motion` respected.
 Phase 1 foundation → Phase 2 learning engine → Phase 3 assessment →
 Phase 4 voice/interview/adaptive → Phase 5 simulations → Phase 6 hardening.
 This build delivers 1–6: Postgres support, production JWT enforcement,
-shared rate limiting, Docker/CI, and 5+ questions per topic. Run the
+shared rate limiting, Docker/CI, and 10+ questions per topic. Run the
 production checklist in `docs/DEPLOYMENT.md` against real Postgres before
 launch — the suite covers the Postgres adapter with a stub driver.
 

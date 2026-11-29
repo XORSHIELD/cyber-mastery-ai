@@ -1,16 +1,20 @@
-"""Registration, login, profile."""
+"""Registration, login, profile, email verification."""
 from __future__ import annotations
 
+import secrets
 import sqlite3
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from .. import repositories as repo
+from ..config import get_settings
 from ..database import get_db, utcnow
 from ..deps import get_current_user
 from ..schemas import LoginIn, ProfileUpdateIn, RegisterIn, TokenOut, UserOut
 from ..security import create_token, hash_password, verify_password
+from ..services.mailer import MailError, send_code
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -18,6 +22,18 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def _out(user: dict) -> dict:
   return {k: user[k] for k in
           ("id", "email", "display_name", "role", "level", "career_path", "xp", "streak_count")}
+
+
+def _issue_code(conn, user: dict) -> None:
+  code = f"{secrets.randbelow(900000) + 100000:06d}"
+  ttl = get_settings().VERIFY_TTL_MINUTES
+  expires = (datetime.now(timezone.utc) + timedelta(minutes=ttl)).isoformat()
+  repo.save_verification(conn, user["id"], hash_password(code), expires)
+  try:
+    send_code(user["email"], code)
+  except MailError as exc:
+    print(f"[xorshield] email send failed, code for {user['email']}: {code} ({exc})",
+          flush=True)
 
 
 @router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
@@ -28,6 +44,7 @@ def register(body: RegisterIn, conn: sqlite3.Connection = Depends(get_db)):
   if not user:
     raise HTTPException(status_code=409, detail="Email already registered")
   repo.log_audit(conn, "register", body.email, user["id"])
+  _issue_code(conn, user)
   return {"access_token": create_token(user["id"], user["role"])}
 
 
@@ -36,6 +53,9 @@ def login(body: LoginIn, conn: sqlite3.Connection = Depends(get_db)):
   user = repo.get_user_by_email(conn, body.email)
   if not user or not verify_password(body.password, user["password_hash"]):
     raise HTTPException(status_code=401, detail="Invalid email or password")
+  if repo.get_verification(conn, user["id"]):
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                        detail="Verify your email to continue")
   repo.update_user(conn, user["id"], last_login=utcnow())
   repo.log_audit(conn, "login", body.email, user["id"])
   return {"access_token": create_token(user["id"], user["role"])}
@@ -76,3 +96,42 @@ def delete_me(user: dict = Depends(get_current_user),
   repo.log_audit(conn, "user.delete", "", user["id"])
   repo.delete_user(conn, user["id"])
   return {"deleted": True}
+
+
+class EmailIn(BaseModel):
+  email: str
+
+
+class VerifyIn(BaseModel):
+  email: str
+  code: str = Field(min_length=4, max_length=12)
+
+
+@router.post("/verify")
+def verify_email(body: VerifyIn, conn: sqlite3.Connection = Depends(get_db)):
+  settings = get_settings()
+  user = repo.get_user_by_email(conn, body.email)
+  pending = repo.get_verification(conn, user["id"]) if user else None
+  if not user or not pending:
+    raise HTTPException(status_code=404, detail="No pending verification for this email")
+  if pending["expires_at"] < utcnow():
+    raise HTTPException(status_code=410, detail="Code expired — request a new one")
+  if pending["attempts"] >= settings.VERIFY_MAX_ATTEMPTS:
+    raise HTTPException(status_code=429, detail="Too many attempts — request a new code")
+  if not verify_password(body.code.strip(), pending["code_hash"]):
+    repo.bump_verification_attempts(conn, user["id"])
+    raise HTTPException(status_code=400, detail="Incorrect code")
+  repo.clear_verification(conn, user["id"])
+  repo.log_audit(conn, "email.verify", body.email, user["id"])
+  return {"verified": True, "access_token": create_token(user["id"], user["role"])}
+
+
+@router.post("/resend")
+def resend_code(body: EmailIn, conn: sqlite3.Connection = Depends(get_db)):
+  user = repo.get_user_by_email(conn, body.email)
+  if not user:
+    raise HTTPException(status_code=404, detail="No account for this email")
+  if not repo.get_verification(conn, user["id"]):
+    return {"sent": True, "already_verified": True}
+  _issue_code(conn, user)
+  return {"sent": True, "already_verified": False}
