@@ -12,13 +12,23 @@ BADGE_DEFS = [
   ("centurion", "Centurion", "Answer 100 questions.", 40),
   ("marathoner", "Marathoner", "Answer 500 questions.", 100),
   ("deep-diver", "Deep Diver", "Reach 80% mastery in any topic.", 30),
+  ("http-explorer", "HTTP Explorer", "Reach 60% mastery on DNS, DHCP and HTTP.", 20),
+  ("dns-detective", "DNS Detective", "Answer 15 questions on DNS, DHCP and HTTP.", 15),
+  ("tcp-specialist", "TCP Specialist", "Reach 60% mastery on TCP and UDP.", 20),
+  ("udp-specialist", "UDP Specialist", "Answer 20 questions on TCP and UDP.", 25),
+  ("port-scanner", "Port Scanner", "Answer 25 questions on ports and protocols.", 20),
+  ("protocol-investigator", "Protocol Investigator", "Reach 60% mastery on ports and protocols.", 25),
+  ("wireshark-analyst", "Wireshark Analyst", "Reach 60% mastery on packet analysis.", 20),
+  ("packet-hunter", "Packet Hunter", "Reach 50% packet-analysis mastery with 10+ transport questions.", 30),
+  ("firewall-defender", "Firewall Defender", "Reach 60% mastery on firewalls and network security.", 20),
+  ("networking-master", "Networking Master", "Reach 85% academy mastery.", 100),
 ]
 
 
 def xp_for_attempt(score_pct: float, mode: str, num_questions: int) -> int:
   base = max(1, round(score_pct / 10))
   bonus = {"exam": 5, "daily": 5, "weekly": 8, "interview": 4, "sim": 4,
-           "track": 5}.get(mode, 0)
+           "track": 5, "memory": 5}.get(mode, 0)
   return base + bonus + min(num_questions, 10)
 
 

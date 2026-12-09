@@ -9,7 +9,7 @@ from . import repositories as repo
 from .config import get_settings
 from .database import connect, init_db
 from .services import activity as usage
-from .routers import admin, attempts, auth, curriculum, daily, gamify, interview, progress, quiz, sims, tracks, tutor, voice
+from .routers import academy, admin, attempts, auth, curriculum, daily, gamify, interview, progress, quiz, sims, tracks, tutor, voice
 from .seed import seed
 
 settings = get_settings()
@@ -34,6 +34,7 @@ app = FastAPI(
     {"name": "progress", "description": "Dashboard analytics and reports."},
     {"name": "voice", "description": "Transcripts and server speech."},
     {"name": "admin", "description": "Administration (admin role required)."},
+    {"name": "academy", "description": "Port & Protocol Mastery Academy."},
   ],
 )
 app.add_middleware(
@@ -99,3 +100,4 @@ app.include_router(daily.router)
 app.include_router(tracks.router)
 app.include_router(gamify.router)
 app.include_router(admin.router)
+app.include_router(academy.router)

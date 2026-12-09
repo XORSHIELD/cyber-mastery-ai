@@ -50,6 +50,9 @@ function SimRunner({ token, sim }: { token: string; sim: SimDetail }) {
     }
   };
 
+  const backHref = sim.category === "Academy Lab" ? "/academy/labs" : "/sims";
+  const backLabel = sim.category === "Academy Lab" ? "All academy labs" : "All simulations";
+
   if (report) {
     return (
       <div className="flex flex-col gap-4">
@@ -58,13 +61,15 @@ function SimRunner({ token, sim }: { token: string; sim: SimDetail }) {
             Score: {report.score_pct}% · {report.band}
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            {report.points}/{report.max_points} points
+            {report.points}/{report.max_points} points · +{report.xp_earned} XP
+            {report.badges_earned.length > 0 &&
+              ` · badges: ${report.badges_earned.join(", ")}`}
           </p>
           <Link
-            href="/sims"
+            href={backHref}
             className="mt-3 inline-block rounded-md bg-cyan-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-800"
           >
-            All simulations
+            {backLabel}
           </Link>
         </div>
         {report.steps.map((g) => (
@@ -228,14 +233,17 @@ export default function SimDetailPage({ params }: { params: { slug: string } }) 
     );
   }
 
+  const backHref = sim.category === "Academy Lab" ? "/academy/labs" : "/sims";
+  const backLabel = sim.category === "Academy Lab" ? "← Academy labs" : "← All simulations";
+
   return (
     <div className="flex flex-col gap-4">
       <div>
         <Link
-          href="/sims"
+          href={backHref}
           className="text-sm font-medium text-cyan-700 underline dark:text-cyan-400"
         >
-          ← All simulations
+          {backLabel}
         </Link>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">{sim.title}</h1>
         <p className="mt-1 text-slate-600 dark:text-slate-400">{sim.briefing}</p>

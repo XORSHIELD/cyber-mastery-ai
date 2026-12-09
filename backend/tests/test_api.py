@@ -16,6 +16,11 @@ def correct_response(q) -> str:
     return k["answers"][0]
   if t == "command":
     return k["commands"][0]
+  if t == "match":
+    return ",".join(f"{a}:{b}" for a, b in
+                    sorted(k["pairs"].items(), key=lambda kv: int(kv[0])))
+  if t == "order":
+    return ",".join(str(x) for x in k["order"])
   return " ".join(item["concepts"][0] for item in (q["rubric"] or []))
 
 

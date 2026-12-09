@@ -5,6 +5,7 @@ for new ids, ``ON CONFLICT`` for upserts. No engine-specific SQL here.
 """
 from __future__ import annotations
 
+import secrets
 import time
 
 from .database import RATE_HITS_DDL, IntegrityError, jdumps, jloads, row_to_dict, rows_to_dicts, utcnow
@@ -534,6 +535,207 @@ def list_tracks(conn) -> list[dict]:
   rows = rows_to_dicts(conn.execute("SELECT * FROM tracks ORDER BY id").fetchall())
   for r in rows:
     r["topic_slugs"] = jloads(r["topic_slugs"], [])
+  return rows
+
+
+# ---------------------------------------------------- academy protocols ---
+
+
+PROTOCOL_FIELDS = ("port", "service", "full_name", "transport", "category",
+                   "purpose", "how_it_works", "apps", "security", "vulns",
+                   "nmap", "wireshark", "hardening", "scenario",
+                   "memory_trick", "risk", "port_note")
+
+
+def _hydrate_protocol(row: dict) -> dict:
+  row["apps"] = jloads(row.get("apps"), [])
+  return row
+
+
+def upsert_protocol(conn, entry: dict) -> dict:
+  values = dict(entry)
+  values["apps"] = jdumps(values.get("apps", []))
+  cols = [c for c in PROTOCOL_FIELDS if c in values]
+  conn.execute(
+    f"""INSERT INTO protocols ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})
+        ON CONFLICT(port) DO UPDATE SET
+        {', '.join(f'{c} = excluded.{c}' for c in cols if c != 'port')}""",
+    [values[c] for c in cols],
+  )
+  conn.commit()
+  return get_protocol_by_port(conn, values["port"])
+
+
+def get_protocol_by_port(conn, port: int) -> dict | None:
+  row = row_to_dict(conn.execute("SELECT * FROM protocols WHERE port = ?", (port,)).fetchone())
+  return _hydrate_protocol(row) if row else None
+
+
+def list_protocols(conn, category: str | None = None,
+                   transport: str | None = None, risk: str | None = None,
+                   q: str | None = None) -> list[dict]:
+  sql = "SELECT * FROM protocols WHERE 1 = 1"
+  params: list = []
+  if category:
+    sql += " AND category = ?"
+    params.append(category)
+  if transport:
+    sql += " AND transport = ?"
+    params.append(transport)
+  if risk:
+    sql += " AND risk = ?"
+    params.append(risk)
+  if q:
+    sql += " AND (CAST(port AS TEXT) LIKE ? OR LOWER(service) LIKE ? OR LOWER(full_name) LIKE ?)"
+    like = f"%{q.strip().lower()}%"
+    params += [like, like, like]
+  sql += " ORDER BY port"
+  return [_hydrate_protocol(r) for r in rows_to_dicts(conn.execute(sql, params).fetchall())]
+
+
+def count_protocols(conn) -> int:
+  return conn.execute("SELECT COUNT(*) c FROM protocols").fetchone()["c"]
+
+
+def user_scoreboard(conn) -> list[dict]:
+  """Every user with lifetime XP + attempt aggregates, XP ordered."""
+  return rows_to_dicts(conn.execute(
+    """SELECT u.id AS user_id, u.display_name, u.xp,
+              COUNT(a.id) AS attempts,
+              COALESCE(SUM(a.num_questions), 0) AS questions,
+              COALESCE(AVG(a.score_pct), 0) AS avg_pct
+       FROM users u LEFT JOIN attempts a
+         ON a.user_id = u.id AND a.num_questions > 0
+       GROUP BY u.id, u.display_name, u.xp
+       ORDER BY u.xp DESC, u.id""").fetchall())
+
+
+def attempt_rows_in_range(conn, start_iso: str, end_iso: str) -> list[dict]:
+  return rows_to_dicts(conn.execute(
+    "SELECT user_id, score_pct, mode, num_questions FROM attempts"
+    " WHERE num_questions > 0 AND created_at >= ? AND created_at < ?",
+    (start_iso, end_iso)).fetchall())
+
+
+def badge_rewards_in_range(conn, start_iso: str, end_iso: str) -> list[dict]:
+  return rows_to_dicts(conn.execute(
+    """SELECT ub.user_id, b.xp_reward FROM user_badges ub
+       JOIN badges b ON b.id = ub.badge_id
+       WHERE ub.earned_at >= ? AND ub.earned_at < ?""",
+    (start_iso, end_iso)).fetchall())
+
+
+
+
+
+# --------------------------------------------------- academy flashcards ---
+
+
+def get_flash(conn, user_id: int, port: int) -> dict | None:
+  return row_to_dict(conn.execute(
+    "SELECT * FROM flash_reviews WHERE user_id = ? AND port = ?",
+    (user_id, port)).fetchone())
+
+
+def upsert_flash(conn, user_id: int, port: int, box: int, next_review: str,
+                 last_result: str, last_review: str, reviews: int) -> None:
+  conn.execute(
+    """INSERT INTO flash_reviews (user_id, port, box, next_review, last_result,
+                                  last_review, reviews)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, port) DO UPDATE SET box = excluded.box,
+         next_review = excluded.next_review, last_result = excluded.last_result,
+         last_review = excluded.last_review, reviews = excluded.reviews""",
+    (user_id, port, box, next_review, last_result, last_review, reviews))
+  conn.commit()
+
+
+def due_flash(conn, user_id: int, today: str) -> list[dict]:
+  return rows_to_dicts(conn.execute(
+    """SELECT f.box, f.reviews, f.next_review,
+              p.port, p.service, p.full_name, p.category
+       FROM flash_reviews f JOIN protocols p ON p.port = f.port
+       WHERE f.user_id = ? AND (f.next_review = '' OR f.next_review <= ?)
+       ORDER BY f.box, f.next_review, f.port""", (user_id, today)).fetchall())
+
+
+def unseen_flash(conn, user_id: int) -> list[dict]:
+  return rows_to_dicts(conn.execute(
+    """SELECT 0 AS box, 0 AS reviews, '' AS next_review,
+              p.port, p.service, p.full_name, p.category
+       FROM protocols p
+       WHERE p.port NOT IN (SELECT port FROM flash_reviews WHERE user_id = ?)
+       ORDER BY p.port""", (user_id,)).fetchall())
+
+
+def list_flash(conn, user_id: int) -> list[dict]:
+  """Every reviewed card for the schedule view, soonest due first."""
+  return rows_to_dicts(conn.execute(
+    """SELECT f.box, f.reviews, f.next_review, f.last_result,
+              p.port, p.service, p.full_name, p.category
+       FROM flash_reviews f JOIN protocols p ON p.port = f.port
+       WHERE f.user_id = ?
+       ORDER BY f.next_review, f.box, f.port""", (user_id,)).fetchall())
+
+
+# ------------------------------------------------- academy certificates ---
+
+_VERIFY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+def generate_verify_id() -> str:
+  return "XS-" + "".join(secrets.choice(_VERIFY_ALPHABET) for _ in range(8))
+
+
+def get_certificate(conn, user_id: int, level: int) -> dict | None:
+  return row_to_dict(conn.execute(
+    "SELECT * FROM certificates WHERE user_id = ? AND level = ?",
+    (user_id, level)).fetchone())
+
+
+def get_certificate_by_verify(conn, verify_id: str) -> dict | None:
+  row = row_to_dict(conn.execute(
+    """SELECT c.*, u.display_name FROM certificates c
+       JOIN users u ON u.id = c.user_id
+       WHERE c.verify_id = ?""", (verify_id.strip().upper(),)).fetchone())
+  return row
+
+
+def list_certificates(conn, user_id: int) -> list[dict]:
+  return rows_to_dicts(conn.execute(
+    "SELECT * FROM certificates WHERE user_id = ? ORDER BY level",
+    (user_id,)).fetchall())
+
+
+def issue_certificate(conn, user_id: int, level: int, score_pct: float,
+                      attempt_id: int) -> dict:
+  """Idempotent per user+level: the first pass keeps its original verify ID."""
+  existing = get_certificate(conn, user_id, level)
+  if existing:
+    return existing
+  for _ in range(5):
+    try:
+      cur = conn.execute(
+        """INSERT INTO certificates (user_id, level, verify_id, score_pct,
+                                     attempt_id, issued_at)
+           VALUES (?, ?, ?, ?, ?, ?) RETURNING id""",
+        (user_id, level, generate_verify_id(), score_pct, attempt_id, utcnow()))
+      new_id = cur.fetchone()["id"]
+      conn.commit()
+      return row_to_dict(conn.execute(
+        "SELECT * FROM certificates WHERE id = ?", (new_id,)).fetchone())
+    except IntegrityError:
+      conn.rollback()
+      continue
+  raise RuntimeError("could not mint a unique certificate ID")
+
+
+def academy_exam_attempts(conn, user_id: int) -> list[dict]:
+  rows = rows_to_dicts(conn.execute(
+    "SELECT * FROM attempts WHERE user_id = ? AND mode = 'exam' ORDER BY id",
+    (user_id,)).fetchall())
+  for r in rows:
+    r["meta"] = jloads(r["meta"], {})
   return rows
 
 

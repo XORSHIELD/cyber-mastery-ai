@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -9,7 +10,7 @@ from pydantic import BaseModel, Field
 from .. import repositories as repo
 from ..database import get_db
 from ..deps import get_current_user
-from ..services import grading
+from ..services import academy_prog, gamification, grading
 from ..services.grading import normalize
 
 router = APIRouter(tags=["sims"])
@@ -89,6 +90,16 @@ def sim_submit(slug: str, body: SimSubmitIn, user: dict = Depends(get_current_us
                                 {"scenario": slug})
   repo.finalize_attempt(conn, attempt["id"], len(graded), round(earned, 2), pct,
                         grading.band_for(pct), body.duration_seconds)
+  xp = gamification.xp_for_attempt(pct, "sim", len(graded))
+  today = date.today().isoformat()
+  streak = gamification.update_streak(user, today)
+  user = repo.update_user(conn, user["id"], xp=int(user["xp"]) + xp,
+                          streak_count=streak, streak_last_date=today)
+  totals = repo.user_totals(conn, user["id"])
+  badges = gamification.check_badges(conn, user, totals,
+                                     repo.list_progress(conn, user["id"]), None)
+  badges += academy_prog.check_academy_badges(conn, user)
   return {"attempt_id": attempt["id"], "score_pct": pct,
           "band": grading.band_for(pct), "points": round(earned, 2),
-          "max_points": max_total, "steps": graded}
+          "max_points": max_total, "steps": graded, "xp_earned": xp,
+          "badges_earned": badges}

@@ -5,12 +5,31 @@ import { Suspense, useState } from "react";
 import { ApiError, resendCode, verifyEmail } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
-function VerifyInner({ email }: { email: string }) {
+function VerifyInner({
+  email,
+  delivery,
+  detail,
+}: {
+  email: string;
+  delivery: string | null;
+  detail: string | null;
+}) {
   const router = useRouter();
   const { signIn } = useAuth();
   const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    delivery === "failed"
+      ? detail
+        ? `Email send failed (${detail}). The code was printed in the backend terminal window instead.`
+        : "Email send failed. The code was printed in the backend terminal window instead."
+      : null,
+  );
+  const [info, setInfo] = useState<string | null>(
+    delivery === "console"
+      ? "Email is not configured on this server, so your code was printed " +
+          "in the backend terminal window — copy it from there."
+      : null,
+  );
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
@@ -33,11 +52,22 @@ function VerifyInner({ email }: { email: string }) {
     setInfo(null);
     try {
       const r = await resendCode(email);
-      setInfo(
-        r.already_verified
-          ? "This email is already verified — please sign in."
-          : "A new code is on its way.",
-      );
+      if (r.already_verified) {
+        setInfo("This email is already verified — please sign in.");
+      } else if (r.email_delivery === "console") {
+        setInfo(
+          "Email is not configured on this server, so the new code was printed " +
+            "in the backend terminal window — copy it from there.",
+        );
+      } else if (r.email_delivery === "failed") {
+        setError(
+          r.email_detail
+            ? `Email send failed (${r.email_detail}). The code was printed in the backend terminal window instead.`
+            : "Email send failed. The code was printed in the backend terminal window instead.",
+        );
+      } else {
+        setInfo("A new code is on its way.");
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not resend the code.");
     }
@@ -88,8 +118,9 @@ function VerifyInner({ email }: { email: string }) {
           Resend code
         </button>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Running locally without email set up? The code prints in the backend
-          terminal window.
+          No email arriving? Check your spam folder. Running locally without
+          email set up? The code prints in the backend terminal window — look
+          for a line starting with [xorshield].
         </p>
       </form>
     </div>
@@ -106,5 +137,11 @@ export default function VerifyPage() {
 
 function VerifyPageInner() {
   const params = useSearchParams();
-  return <VerifyInner email={params.get("email") ?? ""} />;
+  return (
+    <VerifyInner
+      email={params.get("email") ?? ""}
+      delivery={params.get("delivery")}
+      detail={params.get("detail")}
+    />
+  );
 }

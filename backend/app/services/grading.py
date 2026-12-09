@@ -115,6 +115,58 @@ def _grade_command(question: dict, response: str) -> tuple[float, str]:
   return 0.0, "That command would not do the job."
 
 
+def _grade_match(question: dict, response: str) -> tuple[float, str]:
+  """Match left items to right ones. Response: '0:1,1:0,2:3' (left:right)."""
+  key = question.get("answer_key") or {}
+  options = question.get("options") or {}
+  left = options.get("left", []) if isinstance(options, dict) else []
+  try:
+    pairs = {str(k): int(v) for k, v in (key.get("pairs") or {}).items()}
+  except (ValueError, TypeError, AttributeError):
+    return 0.0, "This question has no pairs to match."
+  n = len(pairs) or len(left)
+  if n == 0:
+    return 0.0, "This question has no pairs to match."
+  given: dict[str, int] = {}
+  for chunk in str(response or "").split(","):
+    if ":" not in chunk:
+      continue
+    a, b = chunk.split(":", 1)
+    a, b = a.strip(), b.strip()
+    if a.isdigit() and b.lstrip("-").isdigit():
+      given[a] = int(b)
+  if not given:
+    return 0.0, "No matches given — pair each left item with a right one."
+  hit = sum(1 for k, v in pairs.items() if given.get(k) == v)
+  if hit == n:
+    return 1.0, "Perfect — every pair matched."
+  return round(hit / n, 2), f"{hit}/{n} pairs matched — review the misses below."
+
+
+def _grade_order(question: dict, response: str) -> tuple[float, str]:
+  """Order steps correctly. Response: option indices in claimed order."""
+  key = question.get("answer_key") or {}
+  try:
+    want = [int(x) for x in (key.get("order") or [])]
+  except (ValueError, TypeError):
+    return 0.0, "This question has no steps to order."
+  options = question.get("options") or []
+  n = len(want)
+  if n == 0:
+    return 0.0, "This question has no steps to order."
+  try:
+    got = [int(x.strip()) for x in str(response or "").split(",") if x.strip()]
+  except ValueError:
+    return 0.0, "Answer with the step numbers in order, comma-separated."
+  if sorted(got) != sorted(want) or len(got) != n or any(
+      g < 0 or g >= len(options) for g in got):
+    return 0.0, "Use every step exactly once, in your best order."
+  if got == want:
+    return 1.0, "Perfect sequence."
+  pos = sum(1 for g, w in zip(got, want) if g == w)
+  return round(pos / n, 2), f"{pos}/{n} steps in the right position."
+
+
 def _grade_rubric(question: dict, response: str) -> tuple[float, dict, str]:
   rubric = question.get("rubric") or []
   r = normalize(response)
@@ -165,6 +217,14 @@ def grade(question: dict, response: str) -> dict:
     pts, fb = _grade_command(question, response)
     return {"points": pts, "max_points": 1.0, "correct": pts >= 0.99, "feedback": fb,
             "rubric_scores": None}
+  if qtype == "match":
+    pts, fb = _grade_match(question, response)
+    return {"points": pts, "max_points": 1.0, "correct": pts >= 1.0, "feedback": fb,
+            "rubric_scores": None}
+  if qtype == "order":
+    pts, fb = _grade_order(question, response)
+    return {"points": pts, "max_points": 1.0, "correct": pts >= 1.0, "feedback": fb,
+            "rubric_scores": None}
   pts, scores, fb = _grade_rubric(question, response)
   return {"points": pts, "max_points": 1.0, "correct": pts >= 0.7, "feedback": fb,
           "rubric_scores": scores}
@@ -185,4 +245,25 @@ def correct_answer_text(question: dict) -> str:
     return (key.get("answers") or [""])[0]
   if qtype == "command":
     return (key.get("commands") or [""])[0]
+  if qtype == "match":
+    options = question.get("options") or {}
+    left = options.get("left", []) if isinstance(options, dict) else []
+    right = options.get("right", []) if isinstance(options, dict) else []
+    try:
+      pairs = {int(k): int(v) for k, v in (key.get("pairs") or {}).items()}
+    except (ValueError, TypeError, AttributeError):
+      return ""
+    bits = []
+    for li in sorted(pairs):
+      if 0 <= li < len(left) and 0 <= pairs[li] < len(right):
+        bits.append(f"{left[li]} → {right[pairs[li]]}")
+    return "; ".join(bits)
+  if qtype == "order":
+    options = question.get("options") or []
+    try:
+      order = [int(x) for x in (key.get("order") or [])]
+    except (ValueError, TypeError):
+      return ""
+    steps = [options[i] for i in order if 0 <= i < len(options)]
+    return " → ".join(steps)
   return str(key.get("summary", "") or question.get("explanation", ""))

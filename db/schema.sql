@@ -186,6 +186,46 @@ CREATE TABLE IF NOT EXISTS ai_feedback (
   agree INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS protocols (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  port INTEGER UNIQUE NOT NULL,
+  service TEXT NOT NULL,
+  full_name TEXT NOT NULL DEFAULT '',
+  transport TEXT NOT NULL DEFAULT 'TCP',
+  category TEXT NOT NULL DEFAULT '',
+  purpose TEXT NOT NULL DEFAULT '',
+  how_it_works TEXT NOT NULL DEFAULT '',
+  apps TEXT NOT NULL DEFAULT '[]',
+  security TEXT NOT NULL DEFAULT '',
+  vulns TEXT NOT NULL DEFAULT '',
+  nmap TEXT NOT NULL DEFAULT '',
+  wireshark TEXT NOT NULL DEFAULT '',
+  hardening TEXT NOT NULL DEFAULT '',
+  scenario TEXT NOT NULL DEFAULT '',
+  memory_trick TEXT NOT NULL DEFAULT '',
+  risk TEXT NOT NULL DEFAULT 'medium',
+  port_note TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS flash_reviews (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  port INTEGER NOT NULL,
+  box INTEGER NOT NULL DEFAULT 0,
+  next_review TEXT NOT NULL DEFAULT '',
+  last_result TEXT NOT NULL DEFAULT '',
+  last_review TEXT NOT NULL DEFAULT '',
+  reviews INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, port)
+);
+CREATE TABLE IF NOT EXISTS certificates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  level INTEGER NOT NULL,
+  verify_id TEXT UNIQUE NOT NULL,
+  score_pct REAL NOT NULL DEFAULT 0,
+  attempt_id INTEGER REFERENCES attempts(id) ON DELETE SET NULL,
+  issued_at TEXT NOT NULL,
+  UNIQUE (user_id, level)
+);
 CREATE TABLE IF NOT EXISTS rate_hits (
   ip TEXT NOT NULL,
   bucket TEXT NOT NULL,

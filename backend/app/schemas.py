@@ -35,6 +35,14 @@ class TokenOut(BaseModel):
   token_type: str = "bearer"
 
 
+class RegisterOut(TokenOut):
+  # How the verification code was delivered: "smtp" (emailed),
+  # "console" (printed to the backend terminal — email not configured),
+  # or "failed" (SMTP configured but the send failed; see email_detail).
+  email_delivery: str = "console"
+  email_detail: str | None = None
+
+
 class UserOut(BaseModel):
   id: int
   email: str
@@ -94,7 +102,9 @@ class QuestionOut(BaseModel):
   qtype: str
   difficulty: int
   prompt: str
-  options: list[str] | None = None
+  # Match questions carry {"left": [...], "right": [...]}; all other
+  # choice formats carry a plain option list.
+  options: list[str] | dict[str, list[str]] | None = None
   interview_role: str = ""
 
 
@@ -105,7 +115,7 @@ class AnswerIn(BaseModel):
 
 
 class SubmitIn(BaseModel):
-  mode: Literal["practice", "exam", "daily", "weekly", "interview", "sim", "track"] = "practice"
+  mode: Literal["practice", "exam", "daily", "weekly", "interview", "sim", "track", "memory"] = "practice"
   title: str = Field(default="", max_length=120)
   topic_slug: str | None = None
   answers: list[AnswerIn] = Field(min_length=1, max_length=100)
@@ -137,6 +147,7 @@ class AttemptReportOut(BaseModel):
   recommendations: list[str]
   xp_earned: int
   badges_earned: list[str] = []
+  certificate: str | None = None
 
 
 class ChatIn(BaseModel):
@@ -173,6 +184,154 @@ class ScenarioOut(BaseModel):
   briefing: str
   steps: list[ScenarioStepOut]
   max_points: float
+
+
+class ProtocolOut(BaseModel):
+  id: int
+  port: int
+  service: str
+  full_name: str = ""
+  transport: str = "TCP"
+  category: str = ""
+  purpose: str = ""
+  how_it_works: str = ""
+  apps: list[str] = []
+  security: str = ""
+  vulns: str = ""
+  nmap: str = ""
+  wireshark: str = ""
+  hardening: str = ""
+  scenario: str = ""
+  memory_trick: str = ""
+  risk: str = "medium"
+  port_note: str = ""
+
+
+class AcademyTopicRef(BaseModel):
+  slug: str
+  title: str
+  description: str = ""
+  level: str = "beginner"
+
+
+class AcademyLevelOut(BaseModel):
+  level: int
+  title: str
+  description: str = ""
+  topics: list[AcademyTopicRef] = []
+
+
+class AcademyRankOut(BaseModel):
+  mastery: float
+  rank: int
+  title: str
+  next_title: str | None = None
+  next_at: float | None = None
+
+
+class LeaderboardEntry(BaseModel):
+  rank: int
+  display_name: str
+  xp: int
+  accuracy: float
+  questions: int
+  level: str
+
+
+class LeaderboardOut(BaseModel):
+  scope: str
+  total: int
+  entries: list[LeaderboardEntry]
+
+
+class LeaderboardMeOut(BaseModel):
+  rank: int | None
+  total: int
+  entry: LeaderboardEntry | None
+
+
+class FlashcardOut(BaseModel):
+  port: int
+  service: str
+  full_name: str = ""
+  category: str = ""
+  box: int = 0
+  reviews: int = 0
+  next_review: str = ""
+
+
+class FlashReviewIn(BaseModel):
+  port: int = Field(ge=1, le=65535)
+  result: Literal["know", "practice", "dontknow"]
+
+
+class FlashReviewOut(BaseModel):
+  port: int
+  box: int
+  next_review: str
+  xp_earned: int
+
+
+class FlashScheduleCard(BaseModel):
+  port: int
+  service: str
+  full_name: str = ""
+  category: str = ""
+  box: int = 0
+  reviews: int = 0
+  next_review: str = ""
+  last_result: str = ""
+
+
+class FlashScheduleOut(BaseModel):
+  due: int
+  reviewed: int
+  total: int
+  boxes: dict[str, int] = {}
+  cards: list[FlashScheduleCard] = []
+
+
+class AcademyExamGenIn(BaseModel):
+  level: int = Field(ge=1, le=6)
+  count: int = Field(default=12, ge=5, le=30)
+
+
+class AcademyExamStatus(BaseModel):
+  level: int
+  title: str
+  attempts: int = 0
+  best_score: float | None = None
+  passed: bool = False
+  certificate: str | None = None
+
+
+class CertificateOut(BaseModel):
+  level: int
+  verify_id: str
+  score_pct: float
+  issued_at: str
+  display_name: str = ""
+
+
+class AcademyLevelReport(BaseModel):
+  level: int
+  title: str
+  mastery: float
+  topics: int
+  best_exam: float | None = None
+  passed: bool = False
+
+
+class AcademyReportOut(BaseModel):
+  mastery: float
+  rank_title: str
+  levels: list[AcademyLevelReport] = []
+  exams_passed: int = 0
+  certificates: list[CertificateOut] = []
+  weak: list[str] = []
+  strong: list[str] = []
+  flash_due: int = 0
+  flash_reviewed: int = 0
 
 
 class AdminQuestionIn(BaseModel):

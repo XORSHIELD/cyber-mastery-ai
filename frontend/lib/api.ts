@@ -176,7 +176,11 @@ export const register = (
   level?: string,
   career_path?: string,
 ) =>
-  request<{ access_token: string }>("/auth/register", {
+  request<{
+    access_token: string;
+    email_delivery?: EmailDelivery;
+    email_detail?: string | null;
+  }>("/auth/register", {
     method: "POST",
     body: JSON.stringify({ email, password, display_name, level, career_path }),
   });
@@ -197,8 +201,15 @@ export const verifyEmail = (email: string, code: string) =>
     body: JSON.stringify({ email, code }),
   });
 
+export type EmailDelivery = "smtp" | "console" | "failed" | "none";
+
 export const resendCode = (email: string) =>
-  request<{ sent: boolean; already_verified: boolean }>("/auth/resend", {
+  request<{
+    sent: boolean;
+    already_verified: boolean;
+    email_delivery?: EmailDelivery;
+    email_detail?: string | null;
+  }>("/auth/resend", {
     method: "POST",
     body: JSON.stringify({ email }),
   });
@@ -347,6 +358,7 @@ export interface AttemptReport {
   recommendations: string[];
   xp_earned: number;
   badges_earned: string[];
+  certificate: string | null;
 }
 
 export interface QuizQuestion {
@@ -355,7 +367,7 @@ export interface QuizQuestion {
   qtype: string;
   difficulty: number;
   prompt: string;
-  options: string[] | null;
+  options: string[] | { left: string[]; right: string[] } | null;
   interview_role: string;
 }
 
@@ -486,7 +498,85 @@ export interface SimReport {
   points: number;
   max_points: number;
   steps: SimGradedStep[];
+  xp_earned: number;
+  badges_earned: string[];
 }
+
+export interface AcademyLab {
+  slug: string;
+  title: string;
+  category: string;
+  briefing: string;
+  steps: number;
+  max_points: number;
+}
+
+export interface AcademyExamStatus {
+  level: number;
+  title: string;
+  attempts: number;
+  best_score: number | null;
+  passed: boolean;
+  certificate: string | null;
+}
+
+export interface Certificate {
+  level: number;
+  verify_id: string;
+  score_pct: number;
+  issued_at: string;
+  display_name: string;
+}
+
+export interface AcademyLevelReport {
+  level: number;
+  title: string;
+  mastery: number;
+  topics: number;
+  best_exam: number | null;
+  passed: boolean;
+}
+
+export interface AcademyReport {
+  mastery: number;
+  rank_title: string;
+  levels: AcademyLevelReport[];
+  exams_passed: number;
+  certificates: Certificate[];
+  weak: string[];
+  strong: string[];
+  flash_due: number;
+  flash_reviewed: number;
+}
+
+export const getAcademyLabs = () => request<AcademyLab[]>("/academy/labs");
+
+export const getAcademyExams = (token: string) =>
+  request<AcademyExamStatus[]>("/academy/exams", {
+    headers: authHeaders(token),
+  });
+
+export const generateLevelExam = (token: string, level: number, count = 12) =>
+  request<QuizQuestion[]>("/academy/exams/generate", {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ level, count }),
+  });
+
+export const getCertificates = (token: string) =>
+  request<Certificate[]>("/academy/certificates", {
+    headers: authHeaders(token),
+  });
+
+export const verifyCertificate = (code: string) =>
+  request<Certificate>(
+    `/academy/certificates/verify/${encodeURIComponent(code.trim())}`,
+  );
+
+export const getAcademyReport = (token: string) =>
+  request<AcademyReport>("/academy/report", {
+    headers: authHeaders(token),
+  });
 
 export const getSims = () => request<SimSummary[]>("/sims");
 
@@ -621,6 +711,157 @@ export const adminPatchSettings = (token: string, body: { ai_enabled: boolean })
 export const adminActivity = (token: string) =>
   request<AdminActivity>("/admin/activity", { headers: ah(token) });
 
+export interface AcademyTopicRef {
+  slug: string;
+  title: string;
+  description: string;
+  level: string;
+}
+
+export interface AcademyLevel {
+  level: number;
+  title: string;
+  description: string;
+  topics: AcademyTopicRef[];
+}
+
+export interface Protocol {
+  id: number;
+  port: number;
+  service: string;
+  full_name: string;
+  transport: string;
+  category: string;
+  purpose: string;
+  how_it_works: string;
+  apps: string[];
+  security: string;
+  vulns: string;
+  nmap: string;
+  wireshark: string;
+  hardening: string;
+  scenario: string;
+  memory_trick: string;
+  risk: string;
+  port_note: string;
+}
+
+export const getAcademyCurriculum = () =>
+  request<AcademyLevel[]>("/academy/curriculum");
+
+export const getProtocols = (filters?: {
+  category?: string;
+  transport?: string;
+  risk?: string;
+  q?: string;
+}) => {
+  const p = new URLSearchParams();
+  if (filters?.category) p.set("category", filters.category);
+  if (filters?.transport) p.set("transport", filters.transport);
+  if (filters?.risk) p.set("risk", filters.risk);
+  if (filters?.q) p.set("q", filters.q);
+  const s = p.toString();
+  return request<Protocol[]>(`/academy/protocols${s ? `?${s}` : ""}`);
+};
+
+export const getProtocol = (port: number) =>
+  request<Protocol>(`/academy/protocols/${port}`);
+
+export interface AcademyRank {
+  mastery: number;
+  rank: number;
+  title: string;
+  next_title: string | null;
+  next_at: number | null;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  display_name: string;
+  xp: number;
+  accuracy: number;
+  questions: number;
+  level: string;
+}
+
+export interface Leaderboard {
+  scope: string;
+  total: number;
+  entries: LeaderboardEntry[];
+}
+
+export interface LeaderboardMe {
+  rank: number | null;
+  total: number;
+  entry: LeaderboardEntry | null;
+}
+
+export const getAcademyRank = (token: string) =>
+  request<AcademyRank>("/academy/rank", { headers: authHeaders(token) });
+
+export const getLeaderboard = (scope: string) =>
+  request<Leaderboard>(`/academy/leaderboard?scope=${encodeURIComponent(scope)}`);
+
+export const getLeaderboardMe = (token: string, scope: string) =>
+  request<LeaderboardMe>(
+    `/academy/leaderboard/me?scope=${encodeURIComponent(scope)}`,
+    { headers: authHeaders(token) },
+  );
+
+export interface Flashcard {
+  port: number;
+  service: string;
+  full_name: string;
+  category: string;
+  box: number;
+  reviews: number;
+  next_review: string;
+}
+
+export interface FlashSchedule {
+  due: number;
+  reviewed: number;
+  total: number;
+  boxes: Record<string, number>;
+  cards: {
+    port: number;
+    service: string;
+    full_name: string;
+    category: string;
+    box: number;
+    reviews: number;
+    next_review: string;
+    last_result: string;
+  }[];
+}
+
+export const getSchedule = (token: string) =>
+  request<FlashSchedule>("/academy/schedule", {
+    headers: authHeaders(token),
+  });
+
+export interface FlashReview {
+  port: number;
+  box: number;
+  next_review: string;
+  xp_earned: number;
+}
+
+export const getFlashcards = (token: string, count = 12) =>
+  request<Flashcard[]>(`/academy/flashcards?count=${count}`, {
+    headers: authHeaders(token),
+  });
+
+export const reviewFlashcard = (
+  token: string,
+  body: { port: number; result: "know" | "practice" | "dontknow" },
+) =>
+  request<FlashReview>("/academy/flashcards/review", {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+
 export const submitAttempt = (
   token: string,
   body: {
@@ -629,7 +870,7 @@ export const submitAttempt = (
     topic_slug?: string | null;
     answers: { question_id: number; response: string }[];
     duration_seconds?: number;
-    meta?: Record<string, string>;
+    meta?: Record<string, string | number>;
   },
 ) =>
   request<AttemptReport>("/attempts/submit", {

@@ -7,10 +7,14 @@ from __future__ import annotations
 from .. import repositories as repo
 from ..database import connect, init_db
 from ..services.gamification import BADGE_DEFS
+from .academy import PROTOCOLS
+from .labs import LABS
+from .lessons_academy import LESSONS_ACADEMY
 from .lessons_depth import LESSONS_DEPTH
 from .lessons_rest import LESSONS_REST
 from .questions_core import QUESTIONS_CORE
 from .questions_depth import QUESTIONS_DEPTH
+from .questions_formats import QUESTIONS_FORMATS
 from .questions_interview import QUESTIONS_INTERVIEW
 from .questions_net import QUESTIONS_NET
 from .questions_ports_advanced import QUESTIONS_PORTS_ADVANCED
@@ -33,6 +37,8 @@ def seed_conn(conn) -> dict:
     all_lessons.setdefault(slug, []).extend(lessons)
   for slug, lessons in LESSONS_DEPTH.items():
     all_lessons.setdefault(slug, []).extend(lessons)
+  for slug, lessons in LESSONS_ACADEMY.items():
+    all_lessons.setdefault(slug, []).extend(lessons)
   lesson_count = 0
   for slug, lessons in all_lessons.items():
     topic = topics.get(slug)
@@ -49,7 +55,7 @@ def seed_conn(conn) -> dict:
                     conn.execute("SELECT topic_id, prompt FROM questions").fetchall()}
   question_count = 0
   for q in (QUESTIONS_NET + QUESTIONS_CORE + QUESTIONS_INTERVIEW
-            + QUESTIONS_DEPTH + QUESTIONS_PORTS_ADVANCED):
+            + QUESTIONS_DEPTH + QUESTIONS_PORTS_ADVANCED + QUESTIONS_FORMATS):
     topic = topics.get(q["topic"])
     if not topic:
       continue
@@ -68,6 +74,11 @@ def seed_conn(conn) -> dict:
     repo.upsert_scenario(conn, s["slug"], s["title"], s["category"], s["briefing"],
                          s["steps"], max_pts)
 
+  for s in LABS:
+    max_pts = sum(st.get("points", 1) for st in s["steps"])
+    repo.upsert_scenario(conn, s["slug"], s["title"], s["category"], s["briefing"],
+                         s["steps"], max_pts)
+
   for t in TRACKS:
     valid = [s for s in t["topics"] if s in topics]
     repo.upsert_track(conn, t["slug"], t["name"], t["vendor"], valid, t["description"])
@@ -75,9 +86,20 @@ def seed_conn(conn) -> dict:
   for slug, name, desc, xp in BADGE_DEFS:
     repo.upsert_badge(conn, slug, name, desc, xp)
 
+  have_ports = {r["port"] for r in
+                conn.execute("SELECT port FROM protocols").fetchall()}
+  protocol_count = 0
+  for p in PROTOCOLS:
+    if p["port"] in have_ports:
+      continue
+    repo.upsert_protocol(conn, p)
+    have_ports.add(p["port"])
+    protocol_count += 1
+
   return {"topics": len(topics), "lessons_added": lesson_count,
           "questions_added": question_count, "scenarios": len(SCENARIOS),
-          "tracks": len(TRACKS)}
+          "tracks": len(TRACKS), "protocols_added": protocol_count,
+          "protocols": len(PROTOCOLS), "labs": len(LABS)}
 
 
 def seed() -> dict:

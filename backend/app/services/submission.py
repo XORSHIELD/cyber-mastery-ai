@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date
 
 from .. import repositories as repo
-from ..services import adaptive, gamification, grading
+from ..services import academy_prog, adaptive, gamification, grading
 from ..services.llm_provider import get_provider
 
 
@@ -61,6 +61,7 @@ def submit(conn, user: dict, mode: str, title: str, topic_id: int | None,
   progress_rows = repo.list_progress(conn, user["id"])
   badges = gamification.check_badges(conn, user, totals, progress_rows,
                                      pct if mode in {"exam", "track"} else None)
+  badges += academy_prog.check_academy_badges(conn, user)
   if mode == "daily" and meta.get("day") and not repo.daily_done(conn, user["id"], meta["day"]):
     repo.mark_daily_done(conn, user["id"], meta["day"], attempt["id"], xp)
   if mode == "weekly" and meta.get("week"):
@@ -68,10 +69,16 @@ def submit(conn, user: dict, mode: str, title: str, topic_id: int | None,
     if not repo.daily_done(conn, user["id"], completion_key(meta["week"])):
       repo.mark_daily_done(conn, user["id"], completion_key(meta["week"]), attempt["id"], xp)
 
+  certificate = None
+  level = academy_prog.level_of(meta)
+  if mode == "exam" and level is not None and pct >= 80:
+    certificate = repo.issue_certificate(
+      conn, user["id"], level, pct, attempt["id"])["verify_id"]
+
   return {
     "attempt_id": attempt["id"], "mode": mode, "score_pct": pct,
     "band": grading.band_for(pct), "correct_count": round(earned, 2),
     "num_questions": n, "duration_seconds": duration_seconds, "answers": graded,
     "recommendations": adaptive.recommendations(conn, user["id"]),
-    "xp_earned": xp, "badges_earned": badges,
+    "xp_earned": xp, "badges_earned": badges, "certificate": certificate,
   }

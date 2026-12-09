@@ -12,7 +12,7 @@ from .. import repositories as repo
 from ..config import get_settings
 from ..database import get_db, utcnow
 from ..deps import get_current_user
-from ..schemas import LoginIn, ProfileUpdateIn, RegisterIn, TokenOut, UserOut
+from ..schemas import LoginIn, ProfileUpdateIn, RegisterIn, RegisterOut, TokenOut, UserOut
 from ..security import create_token, hash_password, verify_password
 from ..services.mailer import MailError, send_code
 
@@ -24,19 +24,26 @@ def _out(user: dict) -> dict:
           ("id", "email", "display_name", "role", "level", "career_path", "xp", "streak_count")}
 
 
-def _issue_code(conn, user: dict) -> None:
+def _issue_code(conn, user: dict) -> dict:
+  """Issue a code and try to deliver it.
+
+  Returns {"delivery": "smtp"|"console"|"failed", "detail": str|None}.
+  A failed SMTP send still leaves the code usable (and printed to the
+  backend console) so the user is never locked out by a mail outage.
+  """
   code = f"{secrets.randbelow(900000) + 100000:06d}"
   ttl = get_settings().VERIFY_TTL_MINUTES
   expires = (datetime.now(timezone.utc) + timedelta(minutes=ttl)).isoformat()
   repo.save_verification(conn, user["id"], hash_password(code), expires)
   try:
-    send_code(user["email"], code)
+    return {"delivery": send_code(user["email"], code), "detail": None}
   except MailError as exc:
     print(f"[xorshield] email send failed, code for {user['email']}: {code} ({exc})",
           flush=True)
+    return {"delivery": "failed", "detail": str(exc)}
 
 
-@router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=RegisterOut, status_code=status.HTTP_201_CREATED)
 def register(body: RegisterIn, conn: sqlite3.Connection = Depends(get_db)):
   user = repo.create_user(conn, body.email, hash_password(body.password),
                           body.display_name or body.email.split("@")[0],
@@ -44,8 +51,10 @@ def register(body: RegisterIn, conn: sqlite3.Connection = Depends(get_db)):
   if not user:
     raise HTTPException(status_code=409, detail="Email already registered")
   repo.log_audit(conn, "register", body.email, user["id"])
-  _issue_code(conn, user)
-  return {"access_token": create_token(user["id"], user["role"])}
+  outcome = _issue_code(conn, user)
+  return {"access_token": create_token(user["id"], user["role"]),
+          "email_delivery": outcome["delivery"],
+          "email_detail": outcome["detail"]}
 
 
 @router.post("/login", response_model=TokenOut)
@@ -132,6 +141,10 @@ def resend_code(body: EmailIn, conn: sqlite3.Connection = Depends(get_db)):
   if not user:
     raise HTTPException(status_code=404, detail="No account for this email")
   if not repo.get_verification(conn, user["id"]):
-    return {"sent": True, "already_verified": True}
-  _issue_code(conn, user)
-  return {"sent": True, "already_verified": False}
+    return {"sent": True, "already_verified": True,
+            "email_delivery": "none", "email_detail": None}
+  outcome = _issue_code(conn, user)
+  return {"sent": outcome["delivery"] != "failed",
+          "already_verified": False,
+          "email_delivery": outcome["delivery"],
+          "email_detail": outcome["detail"]}

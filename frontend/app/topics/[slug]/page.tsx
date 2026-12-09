@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import Markdown from "@/components/Markdown";
+import LessonTabs from "@/components/LessonTabs";
 import { ApiError, getTopic, type Lesson, type TopicDetail } from "@/lib/api";
 
 export default function TopicDetailPage({
@@ -95,7 +95,7 @@ export default function TopicDetailPage({
             <>
               <h2 className="text-xl font-bold">{active.title}</h2>
               <div className="text-[15px] leading-relaxed text-slate-800 dark:text-slate-200">
-                <Markdown text={active.body_md} />
+                <LessonTabs key={active.id} body={active.body_md} />
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link

@@ -153,9 +153,13 @@ def _relevance_for(category: str) -> str:
 
 
 def _pick_check(conn, user_id: int, topic_id: int) -> dict | None:
-  pool = repo.query_questions(conn, topic_ids=[topic_id], difficulties=[1, 2], limit=50)
+  # Match/order questions need their rich inputs, so checks stay simple.
+  pool = [q for q in repo.query_questions(conn, topic_ids=[topic_id],
+                                          difficulties=[1, 2], limit=50)
+          if q["qtype"] not in {"match", "order"}]
   if not pool:
-    pool = repo.query_questions(conn, topic_ids=[topic_id], limit=50)
+    pool = [q for q in repo.query_questions(conn, topic_ids=[topic_id], limit=50)
+            if q["qtype"] not in {"match", "order"}]
   if not pool:
     return None
   recent = set(repo.recent_question_ids(conn, user_id, limit=200))

@@ -9,6 +9,7 @@ import ThemeToggle from "./ThemeToggle";
 
 const LINKS = [
   { href: "/", label: "Dashboard" },
+  { href: "/academy", label: "Academy" },
   { href: "/topics", label: "Topics" },
   { href: "/tutor", label: "Tutor" },
   { href: "/quiz", label: "Quiz" },

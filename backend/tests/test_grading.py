@@ -81,6 +81,52 @@ class GradingTests(unittest.TestCase):
     self.assertEqual(correct_answer_text(
       {"qtype": "short", "answer_key": {"summary": "S"}, "explanation": "E"}), "S")
 
+  def test_match_exact_partial_blank_garbage(self):
+    q = {"qtype": "match",
+         "options": {"left": ["Port 22", "Port 53"],
+                     "right": ["DNS", "SSH"]},
+         "answer_key": {"pairs": {"0": 1, "1": 0}}}
+    full = grade(q, "0:1,1:0")
+    self.assertEqual(full["points"], 1.0)
+    self.assertTrue(full["correct"])
+    part = grade(q, "0:1,1:1")
+    self.assertEqual(part["points"], 0.5)
+    self.assertFalse(part["correct"])
+    self.assertEqual(grade(q, "")["points"], 0.0)
+    self.assertEqual(grade(q, "nonsense")["points"], 0.0)
+    self.assertEqual(grade(q, "0:5,9:0")["points"], 0.0)
+    self.assertEqual(correct_answer_text(q), "Port 22 → SSH; Port 53 → DNS")
+
+  def test_match_tolerates_spacing_and_extras(self):
+    q = {"qtype": "match",
+         "options": {"left": ["a", "b"], "right": ["x", "y"]},
+         "answer_key": {"pairs": {"0": 0, "1": 1}}}
+    self.assertEqual(grade(q, " 0 : 0 , 1 : 1 ")["points"], 1.0)
+    self.assertEqual(grade(q, "0:0")["points"], 0.5)
+
+  def test_order_exact_partial_invalid(self):
+    q = {"qtype": "order", "options": ["B", "C", "A"],
+         "answer_key": {"order": [2, 0, 1]}}
+    full = grade(q, "2,0,1")
+    self.assertEqual(full["points"], 1.0)
+    self.assertTrue(full["correct"])
+    part = grade(q, "2,1,0")
+    self.assertEqual(part["points"], 0.33)  # 1/3 positions right
+    self.assertFalse(part["correct"])
+    self.assertEqual(grade(q, "")["points"], 0.0)
+    self.assertEqual(grade(q, "0,0,1")["points"], 0.0)  # dup, missing one
+    self.assertEqual(grade(q, "a,b,c")["points"], 0.0)
+    self.assertEqual(grade(q, "0,1,9")["points"], 0.0)  # out of range
+    self.assertEqual(correct_answer_text(q), "A → B → C")
+
+  def test_new_types_never_raise(self):
+    for q in ({"qtype": "match"}, {"qtype": "order"},
+              {"qtype": "match", "options": [], "answer_key": {"pairs": "xx"}},
+              {"qtype": "order", "options": None, "answer_key": {}}):
+      g = grade(q, "0:0")
+      self.assertEqual(g["points"], 0.0)
+      self.assertIsInstance(correct_answer_text(q), str)
+
 
 if __name__ == "__main__":
   unittest.main()

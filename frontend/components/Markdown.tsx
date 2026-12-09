@@ -1,5 +1,6 @@
 /** Tiny markdown renderer for lesson bodies and tutor replies.
- * Supports ## / ### headers, - lists, **bold**, and paragraphs. */
+ * Supports ## / ### headers, - lists, **bold**, paragraphs, and
+ * fenced code blocks (``` ... ```) for packet diagrams and commands. */
 
 function Inline({ text }: { text: string }) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g).map((chunk, j) => {
@@ -63,11 +64,25 @@ function Block({ text }: { text: string }) {
 }
 
 export default function Markdown({ text }: { text: string }) {
+  const parts = text.split("```");
   return (
     <>
-      {text.split("\n\n").map((block, i) => (
-        <Block key={i} text={block} />
-      ))}
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <pre
+            key={i}
+            className="mt-2 overflow-x-auto rounded-md bg-slate-950 p-3 font-mono text-[13px] leading-relaxed text-slate-100 dark:bg-black"
+          >
+            {part.replace(/^\n/, "").replace(/\n$/, "")}
+          </pre>
+        ) : (
+          <span key={i}>
+            {part.split("\n\n").map((block, j) => (
+              <Block key={j} text={block} />
+            ))}
+          </span>
+        ),
+      )}
     </>
   );
 }

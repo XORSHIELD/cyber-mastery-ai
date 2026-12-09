@@ -32,8 +32,11 @@ export default function LoginPage() {
     setBusy(true);
     try {
       if (mode === "register") {
-        await register(email.trim(), password, displayName.trim(), level, career);
-        router.replace(`/verify?email=${encodeURIComponent(email.trim())}`);
+        const res = await register(email.trim(), password, displayName.trim(), level, career);
+        const params = new URLSearchParams({ email: email.trim() });
+        if (res.email_delivery) params.set("delivery", res.email_delivery);
+        if (res.email_detail) params.set("detail", res.email_detail);
+        router.replace(`/verify?${params.toString()}`);
         return;
       }
       const res = await login(email.trim(), password);
