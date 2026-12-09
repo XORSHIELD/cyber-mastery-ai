@@ -9,6 +9,7 @@ from app.seed.questions_core import QUESTIONS_CORE
 from app.seed.questions_depth import QUESTIONS_DEPTH
 from app.seed.questions_interview import QUESTIONS_INTERVIEW
 from app.seed.questions_net import QUESTIONS_NET
+from app.seed.questions_ports_advanced import QUESTIONS_PORTS_ADVANCED
 from app.seed.scenarios import SCENARIOS
 from app.seed.topics import LESSONS, TOPICS
 from app.seed.tracks import TRACKS
@@ -38,7 +39,8 @@ class SeedTests(unittest.TestCase):
 
   def test_questions(self):
     slugs = {t[0] for t in TOPICS}
-    all_q = QUESTIONS_NET + QUESTIONS_CORE + QUESTIONS_INTERVIEW + QUESTIONS_DEPTH
+    all_q = (QUESTIONS_NET + QUESTIONS_CORE + QUESTIONS_INTERVIEW
+             + QUESTIONS_DEPTH + QUESTIONS_PORTS_ADVANCED)
     self.assertGreater(len(all_q), 150)
     by_topic: dict[str, int] = {}
     for q in all_q:
@@ -73,6 +75,14 @@ class SeedTests(unittest.TestCase):
           self.assertTrue(item["concepts"], q["prompt"][:40])
       if q["qtype"] == "interview":
         self.assertIn(q["interview_role"], ROLE_SLUGS)
+
+  def test_ports_advanced_coverage(self):
+    adv = [q for q in QUESTIONS_PORTS_ADVANCED
+           if q["topic"] == "network-ports-protocols" and q["difficulty"] >= 4]
+    self.assertGreaterEqual(len(adv), 10, "advanced ports bank needs 10+ questions")
+    self.assertTrue(any(q["difficulty"] == 5 for q in adv))
+    kinds = {q["qtype"] for q in adv}
+    self.assertGreaterEqual(len(kinds), 4, f"need mixed formats, got {kinds}")
 
   def test_interview_coverage(self):
     by_role: dict[str, int] = {}

@@ -71,7 +71,7 @@ After pointing `DATABASE_URL` at a real Postgres for the first time:
 ```powershell
 cd backend
 $env:DATABASE_URL = "postgresql://user:password@host:5432/xorshield"
-python -m app.seed          # expect topics: 65, questions_added: 653
+python -m app.seed          # expect topics: 65, questions_added: 667
 python -m unittest discover -s tests   # ApiTests run against temp SQLite DBs
 ```
 

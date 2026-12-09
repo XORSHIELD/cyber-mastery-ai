@@ -13,6 +13,7 @@ from .questions_core import QUESTIONS_CORE
 from .questions_depth import QUESTIONS_DEPTH
 from .questions_interview import QUESTIONS_INTERVIEW
 from .questions_net import QUESTIONS_NET
+from .questions_ports_advanced import QUESTIONS_PORTS_ADVANCED
 from .scenarios import SCENARIOS
 from .topics import LESSONS, TOPICS
 from .tracks import TRACKS
@@ -47,7 +48,8 @@ def seed_conn(conn) -> dict:
   have_questions = {(r["topic_id"], r["prompt"]) for r in
                     conn.execute("SELECT topic_id, prompt FROM questions").fetchall()}
   question_count = 0
-  for q in QUESTIONS_NET + QUESTIONS_CORE + QUESTIONS_INTERVIEW + QUESTIONS_DEPTH:
+  for q in (QUESTIONS_NET + QUESTIONS_CORE + QUESTIONS_INTERVIEW
+            + QUESTIONS_DEPTH + QUESTIONS_PORTS_ADVANCED):
     topic = topics.get(q["topic"])
     if not topic:
       continue

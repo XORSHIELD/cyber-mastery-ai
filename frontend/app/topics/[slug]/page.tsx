@@ -110,6 +110,14 @@ export default function TopicDetailPage({
                 >
                   Practise this topic
                 </Link>
+                {detail.topic.slug === "network-ports-protocols" && (
+                  <Link
+                    href="/quiz?topic=network-ports-protocols&difficulty=4,5"
+                    className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 dark:bg-cyan-600 dark:hover:bg-cyan-500"
+                  >
+                    Advanced ports quiz (levels 4–5)
+                  </Link>
+                )}
               </div>
               {active.key_points.length > 0 && (
                 <>

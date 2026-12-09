@@ -38,12 +38,14 @@ function SetupForm({
   initialTopic,
   initialTrack,
   initialMode,
+  initialDifficulty,
   onStart,
 }: {
   token: string;
   initialTopic: string | null;
   initialTrack: string | null;
   initialMode: string | null;
+  initialDifficulty: number[] | null;
   onStart: (qs: QuizQuestion[], opts: { mode: string; seconds: number; title: string }) => void;
 }) {
   const [topics, setTopics] = useState<Topic[] | null>(null);
@@ -54,7 +56,9 @@ function SetupForm({
   const [topic, setTopic] = useState(initialTopic ?? "");
   const [track, setTrack] = useState(initialTrack ?? "");
   const [count, setCount] = useState(10);
-  const [levels, setLevels] = useState<number[]>([1, 2, 3, 4, 5]);
+  const [levels, setLevels] = useState<number[]>(
+    initialDifficulty && initialDifficulty.length > 0 ? initialDifficulty : [1, 2, 3, 4, 5],
+  );
   const [mode, setMode] = useState(initialMode === "exam" ? "exam" : "practice");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,8 +118,25 @@ function SetupForm({
   const selectCls =
     "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900";
 
+  const applyPortsAdvanced = () => {
+    setSource("topic");
+    setTopic("network-ports-protocols");
+    setLevels([4, 5]);
+    setCount(10);
+  };
+
   return (
     <div className="flex max-w-2xl flex-col gap-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+      <div className="rounded-md border border-cyan-700/30 bg-cyan-50 p-3 text-sm dark:bg-slate-800">
+        <p className="font-semibold">Advanced presets</p>
+        <button
+          type="button"
+          onClick={applyPortsAdvanced}
+          className="mt-2 rounded-md border border-cyan-700 px-3 py-1.5 text-sm font-semibold text-cyan-700 hover:bg-cyan-100 dark:text-cyan-400 dark:hover:bg-slate-700"
+        >
+          Advanced Ports &amp; Protocols (levels 4–5)
+        </button>
+      </div>
       <div>
         <p className="text-sm font-semibold">Question source</p>
         <div className="mt-1 flex gap-4 text-sm">
@@ -426,6 +447,13 @@ function QuizPageInner() {
   const topic = params.get("topic");
   const track = params.get("track");
   const modeParam = params.get("mode");
+  const difficultyParam = params.get("difficulty");
+  const initialDifficulty = difficultyParam
+    ? difficultyParam
+        .split(",")
+        .map((s) => Number(s.trim()))
+        .filter((n) => Number.isInteger(n) && n >= 1 && n <= 5)
+    : null;
   const placement = params.get("placement") === "1";
   const { token, loading } = useAuth();
   const [phase, setPhase] = useState<Phase>("setup");
@@ -477,6 +505,7 @@ function QuizPageInner() {
             initialTopic={topic}
             initialTrack={track}
             initialMode={modeParam}
+            initialDifficulty={initialDifficulty}
             onStart={(qs, o) => {
               setQuestions(qs);
               setOpts(o);
